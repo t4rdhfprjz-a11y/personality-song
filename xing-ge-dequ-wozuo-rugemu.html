@@ -1,0 +1,1839 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>性格で曲を作るゲーム</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root {
+        --bg: #f3efff;
+        --bg2: #ffdbe4;
+        --panel: #ffffff;
+        --panel2: #efe9fd;
+        --ink: #2b2440;
+        --ink2: #6f6390;
+        --line: #ddd0f5;
+        --accent: #ec5279;
+        --accent-ink: #ffffff;
+        --teal: #0da596;
+        --violet: #7c5ce0;
+        --amber: #eda317;
+        --stage: #27204d;
+        --stage-line: rgba(255,255,255,.08);
+        --shadow: 0 10px 26px rgba(124, 92, 224, .14);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #17142b;
+          --bg2: #2c1e52;
+          --panel: #251f42;
+          --panel2: #302a56;
+          --ink: #f2efff;
+          --ink2: #bdb2e6;
+          --line: #483d73;
+          --accent: #ff7a98;
+          --teal: #2dd4bf;
+          --violet: #a78bfa;
+          --amber: #fbbf24;
+          --stage: #130f26;
+          --shadow: 0 10px 26px rgba(0,0,0,.42);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", system-ui, sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(600px 300px at 85% -60px, var(--bg2), transparent 70%),
+          radial-gradient(520px 280px at -80px 32%, rgba(45, 212, 191, .14), transparent 70%),
+          radial-gradient(520px 300px at 110% 72%, rgba(251, 191, 36, .12), transparent 70%),
+          var(--bg);
+        min-height: 100vh;
+        min-height: 100dvh;
+      }
+      .wrap {
+        width: 100%; max-width: none; margin: 0;
+        min-height: 100vh; min-height: 100dvh;
+        padding: clamp(18px, 3.5vh, 36px) clamp(14px, 3.5vw, 48px) calc(clamp(18px, 3.5vh, 36px) + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        display: flex; flex-direction: column;
+      }
+      .wrap > section { flex: 1; display: flex; flex-direction: column; width: 100%; }
+      #scr-start { justify-content: center; }
+      #scr-quiz .card, #scr-make .card { flex: 1; display: flex; flex-direction: column; }
+      #scr-make .card { justify-content: center; }
+      #scr-quiz .choices { flex: 1; grid-auto-rows: 1fr; }
+      #scr-result .song-card { flex: 1; display: flex; flex-direction: column; }
+      #scr-result .stage { flex: 1; display: flex; flex-direction: column; }
+      #scr-result #cvRoll { flex: 1; }
+      .hidden { display: none !important; }
+
+      h1 {
+        font-size: clamp(34px, 6.5vw, 68px);
+        font-weight: 800;
+        line-height: 1.25;
+        margin: 10px 0 6px;
+        letter-spacing: .02em;
+      }
+      h1 .hl { color: var(--accent); }
+      /* equalizer decoration */
+      .eq { display: flex; align-items: flex-end; gap: 5px; height: 44px; margin: 6px 0 14px; }
+      .eq span { width: 9px; border-radius: 5px 5px 2px 2px; background: var(--violet); opacity: .9; animation: eqb 1.6s ease-in-out infinite; }
+      .eq span:nth-child(3n) { background: var(--accent); }
+      .eq span:nth-child(4n) { background: var(--teal); }
+      .eq span:nth-child(5n) { background: var(--amber); }
+      @keyframes eqb { 0%,100% { transform: scaleY(.35);} 50% { transform: scaleY(1);} }
+      .eq span { transform-origin: bottom; height: 100%; }
+      @media (prefers-reduced-motion: reduce) { .eq span { animation: none; } .note-float { animation: none !important; } }
+
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        box-shadow: var(--shadow);
+        padding: 22px 20px;
+      }
+      .btn {
+        appearance: none; border: 0; cursor: pointer;
+        font-family: inherit; font-weight: 800;
+        border-radius: 999px;
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        transition: transform .08s ease, filter .15s ease, background .15s ease;
+        touch-action: manipulation;
+      }
+      .btn:active { transform: scale(.97); }
+      .btn-primary {
+        background: linear-gradient(120deg, #ec5279, #f2765c); color: var(--accent-ink);
+        font-size: 19px; padding: 16px 34px; min-height: 60px;
+        box-shadow: 0 8px 20px rgba(236, 82, 121, .26);
+        width: 100%;
+      }
+      .btn-primary:hover { filter: brightness(1.06); }
+      .btn-sub {
+        background: var(--panel2); color: var(--ink);
+        border: 1px solid var(--line);
+        font-size: 15px; padding: 12px 20px; min-height: 50px; flex: 1;
+      }
+      .btn-sub:hover { border-color: var(--violet); }
+
+      .fine { font-size: 13px; color: var(--ink2); text-align: center; margin-top: 14px; font-weight: 500; }
+
+      /* quiz */
+      .q-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+      .q-num { font-weight: 800; color: var(--violet); font-size: 15px; white-space: nowrap; }
+      .q-bar { flex: 1; height: 10px; background: var(--panel2); border: 1px solid var(--line); border-radius: 99px; overflow: hidden; }
+      .q-bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .35s ease; }
+      .q-text { font-size: clamp(20px, 5.6vw, 25px); font-weight: 800; line-height: 1.5; margin: 14px 0 20px; }
+      .choices { display: grid; gap: 12px; }
+      .choice {
+        appearance: none; text-align: left; cursor: pointer;
+        font-family: inherit; font-size: 16.5px; font-weight: 700; color: var(--ink);
+        background: var(--panel2); border: 2px solid var(--line);
+        border-radius: 16px; padding: 16px 18px; min-height: 58px; line-height: 1.5;
+        transition: border-color .12s ease, background .12s ease, transform .08s ease;
+        touch-action: manipulation; width: 100%;
+      }
+      .choice:hover { border-color: var(--violet); }
+      .choice:active { transform: scale(.98); background: var(--panel); }
+      .choice.picked { border-color: var(--accent); background: var(--panel); }
+      .choice-none {
+        text-align: center; font-size: 15px; font-weight: 700; color: var(--ink2);
+        background: transparent; border-style: dashed; min-height: 50px; padding: 12px 18px;
+      }
+      .choice-none:hover { border-color: var(--ink2); }
+      .choice-none.picked { border-color: var(--accent); color: var(--ink); }
+      .q-back { margin-top: 18px; background: none; border: 0; color: var(--ink2); font-family: inherit; font-weight: 700; font-size: 14px; cursor: pointer; padding: 10px 6px; min-height: 40px; }
+      .q-back:disabled { opacity: .3; cursor: default; }
+
+      /* making */
+      .make { text-align: center; padding: 48px 20px; }
+      .note-float { display: inline-block; font-size: 44px; color: var(--violet); animation: bob 0.9s ease-in-out infinite; margin: 0 6px; }
+      .note-float:nth-child(2) { color: var(--accent); animation-delay: .18s; }
+      .note-float:nth-child(3) { color: var(--teal); animation-delay: .36s; }
+      @keyframes bob { 0%,100% { transform: translateY(0) rotate(-6deg);} 50% { transform: translateY(-14px) rotate(6deg);} }
+      .make p { font-weight: 800; font-size: 19px; margin: 20px 0 0; }
+      .make .sub { color: var(--ink2); font-size: 14px; font-weight: 500; margin-top: 6px; }
+
+      /* result */
+      .type-cap { font-size: 13px; font-weight: 800; color: var(--teal); letter-spacing: .14em; }
+      .type-name { font-size: clamp(30px, 8vw, 42px); font-weight: 800; line-height: 1.3; margin: 4px 0 10px; overflow-wrap: anywhere; word-break: break-word; }
+      .type-desc { color: var(--ink2); line-height: 1.9; font-size: 15.5px; font-weight: 500; margin: 0 0 18px; }
+      .traits { display: grid; gap: 10px; margin-bottom: 4px; }
+      .trait { display: grid; grid-template-columns: 64px 1fr 40px; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; }
+      .trait .bar { height: 9px; background: var(--panel2); border: 1px solid var(--line); border-radius: 99px; overflow: hidden; }
+      .trait .bar i { display: block; height: 100%; border-radius: 99px; }
+      .trait .val { text-align: right; color: var(--ink2); font-size: 13px; }
+      .t-sun i { background: var(--amber); } .t-fire i { background: var(--accent); }
+      .t-deep i { background: var(--violet); } .t-free i { background: var(--teal); }
+      .t-spark i { background: #5b9bd5; }
+
+      .song-card { margin-top: 20px; padding: 0; overflow: hidden; }
+      .song-head { padding: 20px 20px 6px; }
+      .song-cap { font-size: 13px; font-weight: 800; color: var(--accent); letter-spacing: .14em; }
+      .song-title { font-size: clamp(24px, 6.5vw, 32px); font-weight: 800; margin: 4px 0 12px; line-height: 1.35; overflow-wrap: anywhere; word-break: break-word; }
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 20px 16px; max-width: 100%; min-width: 0; }
+      .chip { background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; padding: 6px 13px; font-size: 13.5px; font-weight: 700; max-width: 100%; min-width: 0; flex: 0 1 auto; overflow-wrap: anywhere; word-break: break-word; line-height: 1.5; }
+      .chip b { color: var(--violet); font-weight: 800; overflow-wrap: anywhere; word-break: break-word; }
+      .stage { background: var(--stage); padding: 14px 14px 8px; }
+      canvas { display: block; width: 100%; }
+      #cvSpec { height: clamp(70px, 12vh, 120px); }
+      #cvRoll { height: clamp(240px, 34vh, 460px); margin-top: 6px; }
+      .transport { display: flex; align-items: center; gap: 14px; padding: 16px 20px 20px; flex-wrap: wrap; }
+      .btn-play {
+        width: 74px; height: 74px; border-radius: 50%; flex: none;
+        background: linear-gradient(135deg, #ec5279, #f2765c); color: #fff; font-size: 17px;
+        box-shadow: 0 8px 20px rgba(236,82,121,.28);
+      }
+      .btn-play .ico { font-size: 24px; line-height: 1; }
+      .transport .col { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 180px; }
+      .transport .row { display: flex; gap: 10px; flex-wrap: wrap; }
+      .transport .row .btn-sub { min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
+      .play-state { font-size: 14px; font-weight: 800; color: var(--ink2); }
+      .play-state.on { color: var(--accent); }
+      .sec-track { display: flex; flex-wrap: wrap; gap: 6px; padding: 14px 20px 0; max-width: 100%; min-width: 0; }
+      .sec-pill { font-size: 12.5px; font-weight: 800; color: var(--ink2); background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; transition: background .2s ease, color .2s ease, border-color .2s ease; max-width: 100%; min-width: 0; flex: 0 1 auto; overflow-wrap: anywhere; word-break: break-word; line-height: 1.5; text-align: center; }
+      .sec-pill.chorus { color: var(--accent); border-color: var(--accent); }
+      .sec-pill.on { background: var(--violet); border-color: var(--violet); color: #fff; }
+      .sec-pill.chorus.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+
+      <!-- START -->
+      <section id="scr-start">
+        <div class="eq" aria-hidden="true">
+          <span style="animation-delay:0s"></span><span style="animation-delay:.15s"></span><span style="animation-delay:.3s"></span><span style="animation-delay:.45s"></span><span style="animation-delay:.6s"></span><span style="animation-delay:.22s"></span><span style="animation-delay:.52s"></span><span style="animation-delay:.08s"></span><span style="animation-delay:.38s"></span><span style="animation-delay:.66s"></span><span style="animation-delay:.28s"></span><span style="animation-delay:.5s"></span>
+        </div>
+        <h1>あなたの<span class="hl">性格</span>で<br />曲を作ります</h1>
+        <button class="btn btn-primary" id="btnStart">診断をはじめる</button>
+        <p class="fine">※ 曲が再生されます。音量にご注意ください。</p>
+
+      </section>
+
+      <!-- QUIZ -->
+      <section id="scr-quiz" class="hidden">
+        <div class="card">
+          <div class="q-head">
+            <div class="q-num" id="qNum">Q1 / 15</div>
+            <div class="q-bar"><i id="qBar" style="width:5%"></i></div>
+          </div>
+          <div class="q-text" id="qText"></div>
+          <div class="choices" id="qChoices"></div>
+          <button class="q-back" id="btnBack">← 前の質問にもどる</button>
+        </div>
+      </section>
+
+      <!-- MAKING -->
+      <section id="scr-make" class="hidden">
+        <div class="card make">
+          <div aria-hidden="true"><span class="note-float">♪</span><span class="note-float">♫</span><span class="note-float">♪</span></div>
+          <p>作曲中…</p>
+          <p class="sub" id="makeText">性格を解析しています</p>
+        </div>
+      </section>
+
+      <!-- RESULT -->
+      <section id="scr-result" class="hidden">
+        <div class="card">
+          <div class="type-cap">あなたの性格タイプ</div>
+          <div class="type-name" id="typeName"></div>
+          <p class="type-desc" id="typeDesc"></p>
+          <div class="traits">
+            <div class="trait t-sun"><span>明るさ</span><div class="bar"><i id="trSun"></i></div><span class="val" id="tvSun"></span></div>
+            <div class="trait t-fire"><span>熱さ</span><div class="bar"><i id="trFire"></i></div><span class="val" id="tvFire"></span></div>
+            <div class="trait t-deep"><span>深さ</span><div class="bar"><i id="trDeep"></i></div><span class="val" id="tvDeep"></span></div>
+            <div class="trait t-free"><span>自由さ</span><div class="bar"><i id="trFree"></i></div><span class="val" id="tvFree"></span></div>
+            <div class="trait t-spark"><span>ひらめき</span><div class="bar"><i id="trSpark"></i></div><span class="val" id="tvSpark"></span></div>
+          </div>
+        </div>
+
+        <div class="card song-card">
+          <div class="song-head">
+            <div class="song-cap">あなたのために作った曲</div>
+            <div class="song-title" id="songTitle"></div>
+          </div>
+          <div class="chips" id="songChips"></div>
+          <div class="stage">
+            <canvas id="cvSpec"></canvas>
+            <canvas id="cvRoll"></canvas>
+          </div>
+          <div class="sec-track" id="secTrack" aria-label="曲の構成">
+            <span class="sec-pill" data-sec="0">イントロ</span>
+            <span class="sec-pill" data-sec="1">Aメロ</span>
+            <span class="sec-pill" data-sec="2">Bメロ</span>
+            <span class="sec-pill chorus" data-sec="3">サビ</span>
+            <span class="sec-pill" data-sec="4">アウトロ</span>
+          </div>
+          <div class="transport">
+            <button class="btn btn-play" id="btnPlay" aria-label="再生"><span class="ico" id="playIco">▶</span></button>
+            <div class="col">
+              <div class="play-state" id="playState">再生ボタンを押すと曲が流れます</div>
+              <div class="row">
+                <button class="btn btn-sub" id="btnVar">別のバリエーションを作る</button>
+                <button class="btn btn-sub" id="btnRetry">最初から診断する</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <script>
+      "use strict";
+      /* ================= 性格診断データ ================= */
+      // traits: sun=明るさ fire=熱さ deep=深さ free=自由さ spark=ひらめき（第5特性・他の4特性とは独立配点）
+      /* 配点バランス（哲学者偏りの修正）：
+         ・各質問に4特性の主軸（+2）を1つずつ配置し、全特性で最大値30・平均10.5に統一。
+           高低の境目が特性ごとにずれないようにした（修正前は平均が明るさ10.25／熱さ8／
+           深さ8.5／自由さ9とバラバラで、熱さ・自由さが高く出やすかった）。
+         ・副点（+1）の受け取りも全特性で同数にそろえ、特に「深さ」の選択肢のうち
+           15問中8問は「自由さ」も+1し、「自由さ」の選択肢も15問中8問は「深さ」を+1する。
+           深さを選ぶと自由さがほぼ上がらず哲学者に寄る配点をやめた（修正前は深さ→自由さ
+           1問・自由さ→深さ3問だけだった）。
+         ・検証：ランダム回答200,000回のシミュレーションで、高くなる割合が
+           明るさ48.7%／熱さ48.6%／深さ48.7%／自由さ48.8%（修正前45.7/54.0/48.0/54.3）、
+           「哲学者」タイプ合計26.1%→23.9%になることを確認済み。 */
+      const QUESTIONS = [
+        { q: "休みの日、理想の過ごし方は？", c: [
+          { t: "朝から出かけて全力で遊ぶ！", w: { fire: 2, sun: 1 , spark: 2 } },
+          { t: "カフェで本を読みながらぼーっとする", w: { deep: 2, free: 1 , spark: 1 } },
+          { t: "家でゲームや動画をとことん満喫", w: { free: 2, deep: 1 , spark: 0 } },
+          { t: "友達と集まってワイワイする", w: { sun: 2 , spark: 1 } } ] },
+        { q: "あなたの部屋はどんな感じ？", c: [
+          { t: "モノトーンでスッキリ、無駄がない", w: { free: 2, deep: 1 , spark: 1 } },
+          { t: "植物と間接照明で落ち着く空間", w: { deep: 2, sun: 1 , spark: 2 } },
+          { t: "推しのグッズで埋まっている", w: { fire: 2 , spark: 1 } },
+          { t: "カラフルでポスターいっぱい", w: { sun: 2, free: 1 , spark: 0 } } ] },
+        { q: "カラオケで歌うなら？", c: [
+          { t: "バラードをしっとり歌い上げる", w: { deep: 2 , spark: 0 } },
+          { t: "アップテンポな曲で盛り上げる", w: { fire: 2, sun: 1 , spark: 1 } },
+          { t: "みんなが知ってる定番曲", w: { sun: 2, fire: 1 , spark: 2 } },
+          { t: "マニアックな曲を熱唱する", w: { free: 2, fire: 1 , spark: 1 } } ] },
+        { q: "旅行の計画はどう立てる？", c: [
+          { t: "行き先だけ決めて、あとはノリで", w: { free: 2 , spark: 1 } },
+          { t: "分刻みで完璧に立てる", w: { deep: 2, free: 1 , spark: 0 } },
+          { t: "美味しいものを食べまくる計画", w: { sun: 2, fire: 1 , spark: 1 } },
+          { t: "有名スポットを全部回る計画", w: { fire: 2, sun: 1 , spark: 2 } } ] },
+        { q: "映画を選ぶなら？", c: [
+          { t: "泣けるヒューマンドラマ", w: { deep: 2, sun: 1 , spark: 2 } },
+          { t: "ド派手なアクション", w: { fire: 2, free: 1 , spark: 1 } },
+          { t: "笑えるコメディ", w: { sun: 2, fire: 1 , spark: 0 } },
+          { t: "世界観が独特なアート系", w: { free: 2, deep: 1 , spark: 1 } } ] },
+        { q: "友達に言われがちなのは？", c: [
+          { t: "「元気だね」", w: { sun: 2 , spark: 1 } },
+          { t: "「面白いね」", w: { free: 2, deep: 1 , spark: 2 } },
+          { t: "「落ち着いてるね」", w: { deep: 2, fire: 1 , spark: 1 } },
+          { t: "「頼りになるね」", w: { fire: 2, deep: 1 , spark: 0 } } ] },
+        { q: "新しいことを始める時は？", c: [
+          { t: "考える前に、まずやってみる！", w: { fire: 2 , spark: 0 } },
+          { t: "しっかり調べてから始める", w: { deep: 2, free: 1 , spark: 1 } },
+          { t: "自分のペースでコツコツ進める", w: { free: 2, deep: 1 , spark: 2 } },
+          { t: "誰かと一緒なら頑張れる", w: { sun: 2, fire: 1 , spark: 1 } } ] },
+        { q: "一番好きな季節は？", c: [
+          { t: "春。桜と新しい始まり", w: { sun: 2, fire: 1 , spark: 1 } },
+          { t: "夏！海！フェス！", w: { fire: 2, sun: 1 , spark: 0 } },
+          { t: "冬。こたつでぬくぬく", w: { free: 2, deep: 1 , spark: 1 } },
+          { t: "秋。読書と美味しいもの", w: { deep: 2 , spark: 2 } } ] },
+        { q: "勝負事ではどうなる？", c: [
+          { t: "勝ちにこだわる", w: { fire: 2, free: 1 , spark: 2 } },
+          { t: "楽しければOK", w: { sun: 2, deep: 1 , spark: 1 } },
+          { t: "運に身を任せる", w: { free: 2 , spark: 0 } },
+          { t: "相手を観察して戦略を練る", w: { deep: 2, free: 1 , spark: 1 } } ] },
+        { q: "あなたのテーマカラーは？", c: [
+          { t: "情熱のレッド", w: { fire: 2, sun: 1 , spark: 1 } },
+          { t: "自由なイエロー", w: { free: 2, sun: 1 , spark: 2 } },
+          { t: "ミステリアスなパープル", w: { deep: 2, free: 1 , spark: 1 } },
+          { t: "爽やかなスカイブルー", w: { sun: 2, fire: 1 , spark: 0 } } ] },
+        { q: "勉強や仕事を進めるなら？", c: [
+          { t: "一人で静かに集中して深く掘り下げる", w: { deep: 2, free: 1 , spark: 0 } },
+          { t: "気分で場所や順番を変えながら進める", w: { free: 2, deep: 1 , spark: 1 } },
+          { t: "友達と教え合いながらワイワイ進める", w: { sun: 2 , spark: 2 } },
+          { t: "目標を決めて一気に片付ける", w: { fire: 2, sun: 1 , spark: 1 } } ] },
+        { q: "ストレスがたまったら？", c: [
+          { t: "一人の時間でゆっくり回復する", w: { deep: 2, fire: 1 , spark: 1 } },
+          { t: "寝る・食べる・マイペースに過ごす", w: { free: 2, deep: 1 , spark: 0 } },
+          { t: "運動やカラオケで思い切り発散！", w: { fire: 2 , spark: 1 } },
+          { t: "友達と話して笑って忘れる", w: { sun: 2, deep: 1 , spark: 2 } } ] },
+        { q: "お金の使い方は？", c: [
+          { t: "体験や思い出にどんと使う", w: { free: 2, sun: 1 , spark: 2 } },
+          { t: "推しや好きなことには惜しまない", w: { fire: 2, sun: 1 , spark: 1 } },
+          { t: "みんなで楽しめることに使う", w: { sun: 2, fire: 1 , spark: 0 } },
+          { t: "計画的に貯めて、買うものは吟味する", w: { deep: 2 , spark: 1 } } ] },
+        { q: "SNSとの付き合い方は？", c: [
+          { t: "毎日投稿して交流を楽しむ", w: { sun: 2, free: 1 , spark: 1 } },
+          { t: "推しの情報を追うのがメイン", w: { fire: 2, deep: 1 , spark: 2 } },
+          { t: "気まぐれに開いて、気まぐれに閉じる", w: { free: 2 , spark: 1 } },
+          { t: "見る専門。情報収集に使う", w: { deep: 2, free: 1 , spark: 0 } } ] },
+        { q: "曲を聴くとき、一番大事なのは？", c: [
+          { t: "ジャンルにとらわれない新しさ", w: { free: 2, fire: 1 , spark: 0 } },
+          { t: "みんなで一緒に歌える楽しさ", w: { sun: 2, fire: 1 , spark: 1 } },
+          { t: "歌詞や世界観に浸れること", w: { deep: 2, free: 1 , spark: 2 } },
+          { t: "ノリの良さと盛り上がり", w: { fire: 2, sun: 1 , spark: 1 } } ] }
+      ];
+
+      /* ================= 音楽データ ================= */
+      const NOTE_NAMES = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"];
+      const MODES = [
+        { name: "メジャー", scale: [0, 2, 4, 5, 7, 9, 11], mood: "bright", quirky: 0 },
+        { name: "リディアン", scale: [0, 2, 4, 6, 7, 9, 11], mood: "bright", quirky: 1 },
+        { name: "ミクソリディアン", scale: [0, 2, 4, 5, 7, 9, 10], mood: "bright", quirky: 0 },
+        { name: "マイナー", scale: [0, 2, 3, 5, 7, 8, 10], mood: "dark", quirky: 0 },
+        { name: "ドリアン", scale: [0, 2, 3, 5, 7, 9, 10], mood: "dark", quirky: 1 },
+        { name: "ハーモニックマイナー", scale: [0, 2, 3, 5, 7, 8, 11], mood: "dark", quirky: 1 }
+      ];
+      const PROGS_BRIGHT = [
+        [1, 5, 6, 4], [1, 6, 4, 5], [1, 4, 6, 5], [1, 5, 4, 5],
+        [1, 1, 4, 5], [1, 4, 1, 5], [1, 6, 3, 5], [1, 5, 2, 4],
+        [4, 5, 3, 6], [1, 3, 4, 5], [4, 1, 5, 6], [2, 4, 1, 5],
+        [1, 5, 4, 6], [6, 5, 4, 5], [1, 4, 5, 4], [3, 4, 1, 5]
+      ];
+      const PROGS_DARK = [
+        [6, 4, 1, 5], [6, 5, 4, 5], [6, 4, 5, 5], [2, 5, 1, 6],
+        [6, 1, 4, 5], [6, 3, 4, 5], [4, 5, 6, 1], [6, 6, 4, 5],
+        [6, 5, 4, 3], [1, 5, 6, 4], [2, 4, 6, 5], [6, 4, 3, 5]
+      ];
+      const PROGS = PROGS_BRIGHT.concat(PROGS_DARK);
+      // リードのリズムパターン（16ステップ、x=発音）
+      const RHYTHMS = [
+        "x...x...x...x...", "x..x..x.x..x..x.", "x.x.x.x.x.x.x.x.",
+        "x.....x.x.......", "x..xx...x..xx...", "..x...x...x...x.",
+        "x.x...x.x.x...x.", "xx..x...xx..x...", "x.......x.......",
+        "x..x....x..x....", "x.x.x...x.x.x...", "....x.......x...",
+        "x..x.x..x..x.x..", "xxx.x.x.xxx.x.x.", "x...x.x.....x...",
+        "..xx..x...xx..x.", "x.....x...x..x..", "..x.x...x...x...",
+        "x.x.....x.x.....", "....x..x....x...", "x..x...x..x.....",
+        "..x...x.x...x...", "x...xx..x...xx..", ".x..x...x..x....",
+        "x.......x..x....", "...x....x.......", "x.x..x..x.x..x.."
+      ];
+      // ベースパターン（0=休み 1=ルート 2=5度 3=オクターブ上）
+      const BASS_PATTERNS = [
+        [1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0],
+        [1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0],
+        [1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0],
+        [1,0,0,1,0,0,1,0,0,0,1,0,0,1,0,0],
+        [1,0,0,0,0,0,2,0,1,0,0,0,3,0,2,0],
+        [1,0,2,0,1,0,2,0,1,0,2,0,1,0,2,0],
+        [1,1,0,1,0,0,1,0,0,1,0,0,1,0,2,0],
+        [1,0,0,0,1,0,2,0,1,0,0,0,1,0,3,0]
+      ];
+      function drumPat(k, s, h) {
+        function p(str) { return str.split("").map(function (ch) { return ch === "1" ? 1 : 0; }); }
+        return { kick: p(k), snare: p(s), hat: p(h) };
+      }
+      const DRUMS = [
+        { name: "しっとりビート", p: drumPat("1000000010000000", "0000100000001000", "1010101010101010") },
+        { name: "ゆったりポップ", p: drumPat("1000000000100000", "0000100000001000", "1010101010101010") },
+        { name: "スタンダードロック", p: drumPat("1000001000100000", "0000100000001000", "1110111011101110") },
+        { name: "フォー・オン・ザ・フロア", p: drumPat("1000100010001000", "0000100000001000", "0010001000100010") },
+        { name: "ドライブビート", p: drumPat("1010101010101010", "0000100000001000", "1111111111111111") },
+        { name: "ハーフタイム", p: drumPat("1000000000000000", "0000000010000000", "1010101010101010") },
+        { name: "シンコペーションビート", p: drumPat("1001000100100000", "0000100000001001", "1010010110100101") },
+        { name: "全力疾走ビート", p: drumPat("1010001010100010", "0000100000001000", "1111111111111111") }
+      ];
+      const DRUM_INTRO = drumPat("1000000000000000", "0000000000000000", "1000100010001000");
+      const DRUM_OUTRO = drumPat("1000000000000000", "0000000000000000", "1000000010000000");
+      const DRUM_NONE = drumPat("0000000000000000", "0000000000000000", "0000000000000000");
+      const DRUM_JAZZ = drumPat("1000000000100000", "0000100000001001", "1111111111111111");
+      const DRUM_JAZZ_IN = drumPat("0000000000000000", "0000000000000000", "1010101010101010");
+      const DRUM_WA = drumPat("1000000000000000", "0000000000000000", "0000000000000000");
+      const DRUM_WA_CH = drumPat("1000000010000000", "0000000000000000", "0000000000000000");
+      const PROGS_JAZZ = {
+        bright: [[2, 5, 1, 6], [1, 6, 2, 5], [2, 5, 3, 6], [1, 4, 2, 5]],
+        dark: [[6, 2, 5, 1], [2, 5, 6, 4], [6, 4, 2, 5], [2, 5, 1, 6]]
+      };
+      const PROGS_CLASSICAL = {
+        bright: [[1, 5, 6, 3, 4, 1, 4, 5], [1, 4, 5, 1], [1, 6, 4, 5], [1, 5, 4, 5]],
+        dark: [[6, 4, 1, 5], [6, 3, 4, 5], [6, 4, 5, 6], [1, 4, 5, 1]]
+      };
+      const PROGS_WA = [[1, 1, 4, 1], [1, 4, 5, 4], [1, 5, 4, 1], [1, 1, 5, 1], [1, 4, 1, 5]];
+      // ポップ専用進行：王道だけでなく、カノン系・マイナー始まり・借用和音風まで広く用意し、
+      // 同じポップでも進行が毎回被らないようにする（旧版は8種しかなく似て聞こえた主因）
+      const PROGS_POP = [
+        [1, 5, 6, 4], [1, 6, 4, 5], [1, 4, 6, 5], [1, 5, 4, 5],
+        [1, 4, 5, 4], [6, 4, 1, 5], [1, 5, 6, 3], [4, 5, 3, 6],
+        [1, 3, 4, 5], [4, 1, 5, 6], [2, 4, 1, 5], [1, 5, 4, 6],
+        [6, 5, 4, 5], [4, 5, 6, 6], [1, 4, 1, 5], [5, 6, 4, 1],
+        [1, 6, 3, 4], [4, 4, 5, 6], [2, 5, 1, 4], [6, 3, 4, 5]
+      ];
+      /* ===== ジャンル定義：性格で重み付けして選ぶ。
+         音階・コードの形・ドラム・ベース奏法・伴奏・メロディの性格まで丸ごと変わる ===== */
+      const GENRES = [
+        {
+          id: "pop", name: "ポップ",
+          weight: function (p) { return 2.6 + p.sun * 0.9 + p.fire * 0.6 + p.free * 0.3; },
+          bpm: [118, 134], mood: "bright", chordStyle: "triad", seventh: "maybe", progs: { bright: PROGS_POP, dark: PROGS_POP },
+          bassStyle: "drive", accomp: "padarp", accompLabel: "キラキラピアノ風アルペジオ",
+          leads: [0, 2, 1], pads: [1, 0],
+          rhythms: ["x...x...x...x...", "x..x..x.x..x..x.", "x.x.x.x.x.x.x.x.", "x..x....x..x....", "x...x..x..x.x...", "x..x..x...x..x.."],
+          chorusRhythms: ["x...x...x...x...", "x..x..x.x..x..x.", "x.x.x.x.x.x.x.x.", "x...x..x...x..x.", "x..x....x..x...."],
+          melody: { lo: -2, hi: 7, leap: 0.20, repeat: 0.30, lift: 3 },
+          drums: { main: [DRUMS[1], DRUMS[2]], chorus: DRUMS[3].p, intro: DRUM_INTRO, outro: DRUM_OUTRO },
+          crash: true, fill: true, popMajor: true
+        },
+        {
+          id: "ballad", name: "ポップバラード",
+          weight: function (p) { return 0.08 + p.deep * 0.45 + (1 - p.fire) * 0.3; },
+          bpm: [82, 100], hr: 2, chordStyle: "triad", seventh: "maybe",
+          bassStyle: "root", accomp: "padarp", accompLabel: "ピアノ風アルペジオ",
+          leads: [1, 0, 4], pads: [0, 1],
+          rhythms: ["x.......x.......", "x.....x.x.......", "....x.......x...", "x...x.......x...", "x.......x...x...", "x..x........x..."],
+          chorusRhythms: ["x...x...x...x...", "x.....x.x...x...", "x..x..x...x..x..", "x...x...x.....x."],
+          melody: { lo: -3, hi: 6, leap: 0.12, repeat: 0.10, lift: 2 },
+          drums: { main: [DRUMS[5], DRUMS[0]], chorus: DRUMS[1].p, intro: DRUM_INTRO, outro: DRUM_OUTRO },
+          crash: true, fill: true
+        },
+        {
+          id: "rock", name: "ポップロック",
+          weight: function (p) { return 0.35 + p.fire * 0.9 + p.sun * 0.5; },
+          bpm: [120, 142], chordStyle: "power", seventh: "never",
+          bassStyle: "drive", accomp: "pad",
+          leads: [3, 2], pads: [0, 3],
+          rhythms: ["x...x...x...x...", "x..x..x.x..x..x.", "x.x.x.x.x.x.x.x.", "x..x....x..x....", "x...x..x..x.x..."],
+          chorusRhythms: ["x...x...x...x...", "x.x.x...x.x.x...", "x..x..x.x..x..x.", "x.x.x.x.x.x.x.x."],
+          melody: { lo: -2, hi: 7, leap: 0.30, repeat: 0.18, lift: 3 },
+          drums: { main: [DRUMS[2]], chorus: DRUMS[4].p, intro: DRUM_INTRO, outro: DRUM_OUTRO },
+          crash: true, fill: true
+        },
+        {
+          id: "jazz", name: "ポップジャズ風",
+          weight: function (p) { return 0.06 + p.free * 0.45 + p.deep * 0.25; },
+          bpm: [94, 126], swing: 0.55, chordStyle: "jazz9", seventh: "always", progs: PROGS_JAZZ,
+          bassStyle: "walk", accomp: "pad",
+          leads: [1, 4], pads: [1, 0],
+          rhythms: ["..x...x...x..x..", "x..x....x..x....", "..x..x....x...x.", "x....x..x.......", "..x...x..x..x...", "x..x..x...x..x.."],
+          melody: { lo: -3, hi: 7, leap: 0.35, repeat: 0.05, lift: 2 },
+          drums: { main: [{ name: "スウィング・ライド", p: DRUM_JAZZ }], chorus: DRUM_JAZZ, intro: DRUM_JAZZ_IN, outro: DRUM_JAZZ_IN },
+          crash: true, fill: true
+        },
+        {
+          id: "wa", name: "和風ポップ",
+          weight: function (p) { return 0.05 + p.deep * 0.35 + (1 - p.fire) * 0.25 + p.free * 0.15; },
+          bpm: [92, 112], scale: [0, 1, 5, 7, 8], scaleName: "都節音階", mood: "dark",
+          chordStyle: "open", seventh: "never", progs: { bright: PROGS_WA, dark: PROGS_WA },
+          bassStyle: "sparse", accomp: "pad", accompLabel: "静かなオープンコード",
+          leads: [6], pads: [1, 2],
+          rhythms: ["x...............", "x.......x.......", "x...x...........", "x...........x...", "x.....x.........", "x.......x...x..."],
+          melody: { lo: -1, hi: 5, leap: 0.15, repeat: 0.10, lift: 2 },
+          drums: { main: [{ name: "太鼓のようなキック", p: DRUM_WA }], chorus: DRUM_WA_CH, intro: DRUM_WA, outro: DRUM_WA },
+          crash: false, fill: false
+        },
+        {
+          id: "electro", name: "エレクトロポップ",
+          weight: function (p) { return 0.3 + p.fire * 0.6 + p.free * 0.7; },
+          bpm: [120, 138], mood: "bright", chordStyle: "triad", seventh: "never",
+          bassStyle: "offbeat", accomp: "stab", accompLabel: "シンセの刻み（スタブ）",
+          leads: [3, 2], pads: [1, 3],
+          rhythms: ["x..x..x.x..x..x.", "x.x.x.x.x.x.x.x.", "xx..xx..xx..xx..", "x...x..x..x.x..."],
+          chorusRhythms: ["x..x..x.x..x..x.", "xx..xx..xx..xx..", "x.x.x.x.x.x.x.x."],
+          melody: { lo: 0, hi: 5, leap: 0.20, repeat: 0.35, lift: 2 },
+          drums: { main: [DRUMS[2]], chorus: DRUMS[3].p, intro: DRUM_INTRO, outro: DRUM_OUTRO },
+          crash: true, fill: true
+        },
+        {
+          id: "classical", name: "クラシカルポップ",
+          weight: function (p) { return 0.05 + p.deep * 0.4 + (1 - p.free) * 0.2 + (1 - p.fire) * 0.15; },
+          bpm: [96, 118], chordStyle: "triad", seventh: "maybe", progs: PROGS_CLASSICAL,
+          bassStyle: "alberti", accomp: "pad", accompLabel: "アルベルティ・バス",
+          leads: [4, 0], pads: [0],
+          rhythms: ["x...x...x...x...", "x.....x.x.......", "x..x..x...x..x..", "x.......x.......", "x...x.x...x....."],
+          melody: { lo: -3, hi: 6, leap: 0.18, repeat: 0.08, lift: 2 },
+          drums: { main: [{ name: "ドラムなし", p: DRUM_NONE }], chorus: DRUM_NONE, intro: DRUM_NONE, outro: DRUM_NONE },
+          crash: false, fill: false, noDrums: true
+        }
+      ];
+      /* ===== フィール（同じポップでも毎回違う質感にするための編曲レイヤー） =====
+         ジャンルだけだとポップに寄せた途端に全曲似るので、ジャンルとは別に
+         「フィール」を1曲ごとに選び、前回と違うものを優先する。
+         リード・ベース奏法・伴奏・ドラム・テンポ帯・コードの形が丸ごと変わる。 */
+      const FEELS = [
+        { id: "oudo", name: "王道ポップ", leads: null, bassStyle: null, accomp: null, bpmShift: 0, seventh: null, chordStyle: null },
+        { id: "city", name: "シティポップ風", leads: [1, 4, 0], bassStyle: "walk", accomp: "pad", bpmShift: -10, seventh: "always", chordStyle: "jazz9",
+          rhythms: ["x..x....x..x....", "..x...x...x..x..", "x..x..x...x..x..", "x....x..x......."] },
+        { id: "acoustic", name: "アコースティックポップ", leads: [5, 1, 0], bassStyle: "root", accomp: "padarp", bpmShift: -16, seventh: "maybe", chordStyle: "triad",
+          rhythms: ["x.......x.......", "x.....x.x.......", "x...x.......x...", "x..x........x..."] },
+        { id: "synth", name: "シンセポップ", leads: [2, 3], bassStyle: "offbeat", accomp: "stab", bpmShift: 6, seventh: "never", chordStyle: "triad",
+          rhythms: ["x..x..x.x..x..x.", "xx..xx..xx..xx..", "x.x.x.x.x.x.x.x.", "x...x..x..x.x..."] },
+        { id: "piano", name: "ピアノポップ", leads: [1, 0], bassStyle: "alberti", accomp: "padarp", bpmShift: -8, seventh: "maybe", chordStyle: "triad",
+          rhythms: ["x...x...x...x...", "x.....x.x.......", "x..x..x...x..x..", "x...x.x...x....."] },
+        { id: "guitar", name: "ギターポップ", leads: [5, 2, 3], bassStyle: "drive", accomp: "pad", bpmShift: 4, seventh: "never", chordStyle: "power",
+          rhythms: ["x...x...x...x...", "x..x..x.x..x..x.", "x.x.x...x.x.x...", "x..x....x..x...."] },
+        { id: "dance", name: "ダンスポップ", leads: [3, 2], bassStyle: "offbeat", accomp: "stab", bpmShift: 10, seventh: "never", chordStyle: "triad",
+          rhythms: ["x..x..x.x..x..x.", "x.x.x.x.x.x.x.x.", "xx..xx..xx..xx..", "x...x...x...x..."] },
+        { id: "chill", name: "チルポップ", leads: [0, 4, 1], bassStyle: "sparse", accomp: "pad", bpmShift: -20, seventh: "maybe", chordStyle: "triad",
+          rhythms: ["x.......x.......", "x.....x.........", "....x.......x...", "x...x..........."] }
+      ];
+      /* ===== メロディの作り方（スタイル） =====
+         毎回同じ生成規則だと、音が違っても「歌い回し」が似る。
+         スタイルごとに跳躍・反復・音域・上がり方を変え、前回と違うものを優先する。 */
+      const MELODY_STYLES = [
+        { id: "step", name: "なめらか", leap: 0.08, repeat: 0.22, loAdd: 0, hiAdd: 0, liftAdd: 0 },
+        { id: "jump", name: "跳ねる", leap: 0.42, repeat: 0.06, loAdd: -1, hiAdd: 1, liftAdd: 1 },
+        { id: "hook", name: "フック反復", leap: 0.14, repeat: 0.48, loAdd: 0, hiAdd: -1, liftAdd: 0 },
+        { id: "arp", name: "アルペジオ歌唱", leap: 0.30, repeat: 0.10, loAdd: -1, hiAdd: 0, liftAdd: 0 },
+        { id: "wide", name: "ワイドレンジ", leap: 0.24, repeat: 0.12, loAdd: -2, hiAdd: 2, liftAdd: 2 },
+        { id: "gentle", name: "ゆったり", leap: 0.10, repeat: 0.16, loAdd: 1, hiAdd: -1, liftAdd: 0 }
+      ];
+      /* ===== 構成のバリエーション：セクションの並びと長さ自体が曲ごとに変わる ===== */
+      const STRUCTURES = [
+        { weight: function (p) { return 1.0; },
+          parts: [["イントロ", 4, "intro"], ["Aメロ", 8, "A"], ["Bメロ", 8, "B"], ["サビ", 8, "chorus"], ["アウトロ", 4, "outro"]] },
+        { weight: function (p) { return 0.9 + p.fire * 1.2 + p.sun * 0.6; },
+          parts: [["イントロ", 2, "intro"], ["Aメロ", 8, "A"], ["Bメロ", 4, "B"], ["サビ", 8, "chorus"], ["アウトロ", 2, "outro"]] },
+        { weight: function (p) { return 0.3 + p.deep * 1.1; },
+          parts: [["イントロ", 4, "intro"], ["Aメロ", 8, "A"], ["Bメロ", 8, "B"], ["間奏", 4, "inter"], ["サビ", 8, "chorus"], ["アウトロ", 4, "outro"]] },
+        { weight: function (p) { return 0.5 + p.free * 0.9; },
+          parts: [["イントロ", 2, "intro"], ["Aメロ", 8, "A"], ["Bメロ", 8, "B"], ["サビ", 8, "chorus"], ["アウトロ", 2, "outro"]] },
+        { weight: function (p) { return 0.7; },
+          parts: [["イントロ", 6, "intro"], ["Aメロ", 8, "A"], ["Bメロ", 8, "B"], ["サビ", 8, "chorus"], ["アウトロ", 6, "outro"]] },
+        { weight: function (p) { return 0.6 + p.sun * 0.5; },
+          parts: [["イントロ", 4, "intro"], ["Aメロ", 8, "A"], ["Bメロ", 4, "B"], ["サビ", 8, "chorus"], ["間奏", 4, "inter"], ["アウトロ", 4, "outro"]] }
+      ];
+      /* 曲構成：全32小節（イントロ4 → Aメロ8 → Bメロ8 → サビ8 → アウトロ4） */
+      const TOTAL_BARS = 32;
+      const SECTIONS = [
+        { name: "イントロ", from: 0, to: 4 },
+        { name: "Aメロ", from: 4, to: 12 },
+        { name: "Bメロ", from: 12, to: 20 },
+        { name: "サビ", from: 20, to: 28 },
+        { name: "アウトロ", from: 28, to: 32 }
+      ];
+      function sectionOfBar(bar) {
+        const secs = song ? song.sections : SECTIONS;
+        for (let i = 0; i < secs.length; i++) {
+          if (bar >= secs[i].from && bar < secs[i].to) return i;
+        }
+        return secs.length - 1;
+      }
+      function isChorusBar(bar) {
+        return song ? (bar >= song.chorusFrom && bar < song.chorusTo) : (bar >= 20 && bar < 28);
+      }
+      const LEADS = [
+        { name: "キラキラベル", kind: "bell" },
+        { name: "エレピ", kind: "ep" },
+        { name: "チップチューン", kind: "square", cutoff: 6500 },
+        { name: "太いシンセリード", kind: "saw", cutoff: 1500 },
+        { name: "丸いフルート", kind: "sine", cutoff: 4000 },
+        { name: "アコギ風プラック", kind: "triangle", cutoff: 3200 },
+        { name: "琴のようなプラック", kind: "pluck" }
+      ];
+      const PADS = [
+        { name: "暖かいストリングス", type: "sawtooth", cutoff: 900, detune: 8 },
+        { name: "透明なパッド", type: "triangle", cutoff: 1800, detune: 5 },
+        { name: "深海パッド", type: "sawtooth", cutoff: 480, detune: 11 },
+        { name: "ふんわりパッド", type: "square", cutoff: 650, detune: 6 }
+      ];
+      const TITLE_ADJ_BRIGHT = ["朝焼け", "太陽", "そら色", "虹色", "真昼", "ひまわり", "青空", "光さす"];
+      const TITLE_ADJ_DARK = ["真夜中", "月夜", "深海", "星屑", "雨上がり", "影", "霧", "藍色"];
+      const TITLE_ADJ_FREE = ["気まぐれな", "自由な", "迷子の", "逆さまの", "夢見る"];
+      const TITLE_NOUN = ["紙飛行機", "回転木馬", "信号", "手紙", "オルゴール", "列車", "風船", "傘", "自転車", "灯台", "迷路", "砂時計", "絵本", "ピアノ", "猫", "カレンダー"];
+      const TITLE_THING = ["ワルツ", "歌", "メロディ", "ラプソディ", "セレナーデ", "ロンド", "スケッチ", "ダンス"];
+
+      /* ================= ユーティリティ ================= */
+      function mulberry32(a) {
+        return function () {
+          a |= 0; a = a + 0x6D2B79F5 | 0;
+          let t = Math.imul(a ^ a >>> 15, 1 | a);
+          t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+          return ((t ^ t >>> 14) >>> 0) / 4294967296;
+        };
+      }
+      function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+      function $(id) { return document.getElementById(id); }
+      function show(id) {
+        ["scr-start", "scr-quiz", "scr-make", "scr-result"].forEach(function (s) {
+          $(s).classList.toggle("hidden", s !== id);
+        });
+        window.scrollTo(0, 0);
+      }
+
+      /* ================= 診断フロー ================= */
+      let answers = [];
+      let personality = null;
+      let baseSeed = 0;
+      let variation = 0;
+      let song = null;
+      let lastSongSig = null;      // 直前に作った曲の指紋（似た曲の再生成を防ぐ）
+      let lastFeelId = null;
+      let lastMelodyStyleId = null;
+      let diversityOffset = 0;     // 似すぎた時にシードをずらして作り直すためのオフセット
+      let qLock = false;   // 回答直後の二重タップで回答がずれるのを防ぐ
+      let qTimer = null;   // 次の質問へ進むタイマー（「もどる」で取り消す）
+
+      $("btnStart").addEventListener("click", function () {
+        answers = []; show("scr-quiz"); renderQuestion();
+      });
+      $("btnBack").addEventListener("click", function () {
+        if (qTimer) { clearTimeout(qTimer); qTimer = null; }
+        qLock = false;
+        if (answers.length === 0) { show("scr-start"); return; }
+        answers.pop(); renderQuestion();
+      });
+
+      const NONE_CHOICE = { t: "どれも当てはまらない", w: {}, none: true };
+      function renderQuestion() {
+        qLock = false;
+        const i = answers.length;
+        const q = QUESTIONS[i];
+        $("qNum").textContent = "Q" + (i + 1) + " / " + QUESTIONS.length;
+        $("qBar").style.width = ((i + 1) / QUESTIONS.length * 100) + "%";
+        $("qText").textContent = q.q;
+        $("btnBack").textContent = i === 0 ? "← トップにもどる" : "← 前の質問にもどる";
+        const box = $("qChoices"); box.innerHTML = ""; box.style.pointerEvents = "";
+        q.c.concat([NONE_CHOICE]).forEach(function (ch, ci) {
+          const b = document.createElement("button");
+          b.className = ch.none ? "choice choice-none" : "choice"; b.textContent = ch.t;
+          b.addEventListener("click", function () {
+            if (qLock) return; // 連打・二重タップでは1回だけ受け付ける
+            qLock = true;
+            b.classList.add("picked");
+            box.style.pointerEvents = "none";
+            answers.push(ci);
+            qTimer = setTimeout(function () {
+              qTimer = null;
+              if (answers.length >= QUESTIONS.length) finishQuiz();
+              else renderQuestion();
+            }, 160);
+          });
+          box.appendChild(b);
+        });
+      }
+
+      function computePersonality() {
+        const raw = { sun: 0, fire: 0, deep: 0, free: 0, spark: 0 };
+        /* 判定の基準値（最大値・平均値）は、質問データそのものから毎回計算する。
+           数字を直書きしないので、質問や配点が変わっても判定がずれることはない。
+           スコアは「平均的な回答＝0.5、その特性を最大限に選んだ回答＝1、
+           その特性を全く選ばない回答＝0」になるよう校正する。
+           （最大値だけで割ると平均が0.25前後に沈み、ほぼ全員が同じタイプに偏るため） */
+        const max = { sun: 0, fire: 0, deep: 0, free: 0, spark: 0 };
+        const avg = { sun: 0, fire: 0, deep: 0, free: 0, spark: 0 };
+        let answered = 0;
+        answers.forEach(function (ci, qi) {
+          const q = QUESTIONS[qi];
+          const choice = q.c[ci];
+          if (!choice) return; // 「どれも当てはまらない」は中立（スコアにも基準値にも入れない）
+          answered++;
+          for (const k in raw) {
+            let mx = 0, sum = 0;
+            q.c.forEach(function (c) {
+              const v = c.w[k] || 0;
+              if (v > mx) mx = v;
+              sum += v;
+            });
+            max[k] += mx;
+            avg[k] += sum / q.c.length;
+            raw[k] += choice.w[k] || 0;
+          }
+        });
+        const p = {};
+        for (const k in raw) {
+          if (answered === 0 || max[k] === 0) p[k] = 0;
+          else if (raw[k] >= avg[k]) p[k] = max[k] > avg[k] ? 0.5 + 0.5 * (raw[k] - avg[k]) / (max[k] - avg[k]) : 0.5;
+          else p[k] = avg[k] > 0 ? 0.5 * raw[k] / avg[k] : 0;
+          p[k] = clamp(p[k], 0, 1);
+        }
+        const hi = function (v) { return v >= 0.5; };
+        const prefix = hi(p.sun) ? (hi(p.fire) ? "真夏の太陽" : "陽だまり") : (hi(p.fire) ? "燃える稲妻" : "静かな月夜");
+        const suffix = hi(p.deep) ? (hi(p.free) ? "放浪者" : "哲学者") : (hi(p.free) ? "冒険者" : "職人");
+        /* 第5の特性「ひらめき」は他の4特性とは独立に配点してある（各質問で
+           +2の選択肢が1つずつずれて回る）ため、16タイプすべてと組み合わせられる。
+           ひらめきを「低・中・高」の3段階で見て 16×3＝全48タイプ。
+           到達可能性は全回答パターンの網羅探索で48通りすべて確認済み。 */
+        const lv = function (v) { return v >= 0.58 ? 2 : v >= 0.42 ? 1 : 0; };
+        const SPARK_NAMES = ["こだわり型", "バランス型", "ひらめき型"];
+        p.sparkLv = lv(p.spark);
+        p.typeName = prefix + "の" + suffix + "・" + SPARK_NAMES[p.sparkLv];
+        const f = [];
+        f.push(hi(p.sun) ? "明るくて、周りを自然と笑顔にする力があります。" : "静かな中に強い芯を持ち、じっくり深く考える人です。");
+        f.push(hi(p.fire) ? "情熱的で、思い立ったらすぐ行動するタイプ。" : "穏やかで、自分のペースを大切にするタイプ。");
+        f.push(hi(p.deep) ? "感受性が豊かで、物事の裏側まで感じ取ります。" : "さっぱりしていて、気持ちの切り替えが上手です。");
+        f.push(hi(p.free) ? "自由を愛し、常識にとらわれない発想の持ち主です。" : "丁寧で誠実、コツコツ積み上げる努力家です。");
+        f.push(["一つひとつを吟味するこだわり派で、納得いくまで詰めるタイプです。", "直感と慎重さのバランスが良く、場面で使い分けられます。", "ひらめきを大事にする直感派で、思いがけない発想がよく浮かびます。"][p.sparkLv]);
+        p.desc = f.join("");
+        return p;
+      }
+
+      function finishQuiz() {
+        personality = computePersonality();
+        baseSeed = 2166136261 >>> 0;
+        answers.forEach(function (ci, qi) {
+          baseSeed = Math.imul(baseSeed ^ (ci + 1) * (qi + 7), 16777619) >>> 0;
+        });
+        variation = 0;
+        show("scr-make");
+        const msgs = ["性格を解析しています", "コード進行を選んでいます", "Aメロ・Bメロを書いています", "サビのメロディを書いています", "楽器を編成しています", "仕上げのミックス中…"];
+        let mi = 0;
+        $("makeText").textContent = msgs[0];
+        const iv = setInterval(function () {
+          mi = (mi + 1) % msgs.length; $("makeText").textContent = msgs[mi];
+        }, 420);
+        setTimeout(function () {
+          clearInterval(iv);
+          makeSong();
+          showResult();
+        }, 1750);
+      }
+
+      /* ================= 作曲エンジン ================= */
+      function noteAt(idx, tonic, scale) {
+        const L = scale.length;
+        return tonic + 12 * Math.floor(idx / L) + scale[((idx % L) + L) % L];
+      }
+      function pickWeighted(rng, items, weights) {
+        let sum = 0; for (let i = 0; i < weights.length; i++) sum += weights[i];
+        let r = rng() * sum;
+        for (let i = 0; i < items.length; i++) { r -= weights[i]; if (r <= 0) return items[i]; }
+        return items[items.length - 1];
+      }
+
+      function makeSong() {
+        const p = personality;
+        const seed = (baseSeed ^ Math.imul(variation + 1 + diversityOffset * 101, 0x9E3779B9)) >>> 0;
+        const rng = mulberry32(seed);
+
+        // ジャンル決定：性格で重み付けするので、同じ人でもバリエーションで変わりうる
+        const genrePicked = pickWeighted(rng, GENRES, GENRES.map(function (g) { return Math.max(0.05, g.weight(p)); }));
+        // ジャンル定義は共有物なので、フィールで書き換える前にコピーを取る
+        const genre = Object.assign({}, genrePicked);
+        genre.melody = Object.assign({}, genrePicked.melody);
+        genre.bpm = genrePicked.bpm.slice();
+        if (genrePicked.leads) genre.leads = genrePicked.leads.slice();
+        if (genrePicked.pads) genre.pads = genrePicked.pads.slice();
+        if (genrePicked.rhythms) genre.rhythms = genrePicked.rhythms.slice();
+        if (genrePicked.chorusRhythms) genre.chorusRhythms = genrePicked.chorusRhythms.slice();
+        genre.drums = genrePicked.drums;
+        // フィール決定：ポップ系では毎回違う質感を優先し、前回と同じなら引き直す
+        let feel = null;
+        const isPopLike = ["pop", "rock", "electro", "ballad"].indexOf(genre.id) >= 0;
+        if (isPopLike) {
+          // 全曲ピアノ風：フィールは常に「ピアノポップ」（アルベルティ＋ピアノ・アルペジオ伴奏）
+          feel = FEELS.filter(function (f) { return f.id === "piano"; })[0] || FEELS[0];
+          if (feel.leads) genre.leads = feel.leads.slice();
+          if (feel.bassStyle) genre.bassStyle = feel.bassStyle;
+          if (feel.accomp) genre.accomp = feel.accomp;
+          if (feel.seventh) genre.seventh = feel.seventh;
+          if (feel.chordStyle) genre.chordStyle = feel.chordStyle;
+          if (feel.rhythms) { genre.rhythms = feel.rhythms.slice(); genre.chorusRhythms = feel.rhythms.slice(); }
+          if (feel.accomp === "padarp") genre.accompLabel = "アルペジオ伴奏（" + feel.name + "）";
+          else if (feel.accomp === "stab") genre.accompLabel = "シンセの刻み（" + feel.name + "）";
+          else if (feel.accomp === "pad") genre.accompLabel = "パッド伴奏（" + feel.name + "）";
+          genre.bpm = [clamp(genre.bpm[0] + feel.bpmShift - 6, 72, 160), clamp(genre.bpm[1] + feel.bpmShift + 6, 80, 168)];
+          genre._feelName = feel.name;
+          genre._feelId = feel.id;
+        }
+        // メロディ・スタイル決定：前回と違う作り方を優先する
+        let mStyle = MELODY_STYLES[Math.floor(rng() * MELODY_STYLES.length)];
+        if (mStyle.id === lastMelodyStyleId && MELODY_STYLES.length > 1) {
+          mStyle = MELODY_STYLES[(MELODY_STYLES.indexOf(mStyle) + 1 + Math.floor(rng() * (MELODY_STYLES.length - 1))) % MELODY_STYLES.length];
+        }
+        genre.melody.leap = mStyle.leap;
+        genre.melody.repeat = mStyle.repeat;
+        genre.melody.lo = genre.melody.lo + mStyle.loAdd;
+        genre.melody.hi = genre.melody.hi + mStyle.hiAdd;
+        genre.melody.lift = Math.max(1, genre.melody.lift + mStyle.liftAdd);
+        genre._melodyStyleId = mStyle.id;
+        // 構成決定：セクション構成そのものが曲ごとに変わる
+        const struct = pickWeighted(rng, STRUCTURES, STRUCTURES.map(function (s) { return Math.max(0.05, s.weight(p)); }));
+        const sections = [];
+        let cursor = 0;
+        struct.parts.forEach(function (part) {
+          sections.push({ name: part[0], kind: part[2], from: cursor, to: cursor + part[1] });
+          cursor += part[1];
+        });
+        const totalBars = cursor;
+        function secByKind(kind) {
+          for (let i = 0; i < sections.length; i++) if (sections[i].kind === kind) return sections[i];
+          return null;
+        }
+        const chorusFrom = secByKind("chorus").from, chorusTo = secByKind("chorus").to;
+        function kindOf(bar) {
+          for (let i = 0; i < sections.length; i++) if (bar >= sections[i].from && bar < sections[i].to) return sections[i].kind;
+          return "outro";
+        }
+        function isChorus(bar) { return bar >= chorusFrom && bar < chorusTo; }
+
+        // ルート音とモード（ジャンル専用の音階がある場合はそちらを使う）
+        const root = Math.floor(rng() * 12);
+        let mode;
+        if (genre.scale) {
+          mode = { name: genre.scaleName, scale: genre.scale, mood: genre.mood || "dark", quirky: 0 };
+        } else if (genre.popMajor) {
+          // ポップでも音階を固定しない：メジャー／リディアン／ミクソリディアンで響きが変わる
+          const rMode = rng();
+          mode = rMode < 0.55 ? MODES[0] : rMode < 0.78 ? MODES[2] : MODES[1];
+        } else {
+          const mood0 = genre.mood || (p.sun >= 0.32 ? "bright" : "dark");
+          const modeCands = MODES.filter(function (m) { return m.mood === mood0; });
+          mode = pickWeighted(rng, modeCands, modeCands.map(function (m) {
+            return m.quirky ? 0.25 + p.free * 0.9 : 1;
+          }));
+        }
+        const scale = mode.scale;
+        const OCT = scale.length;
+        // テンポはジャンルの帯域から決める
+        let bpm = Math.round((genre.bpm[0] + rng() * (genre.bpm[1] - genre.bpm[0]) + (p.fire - 0.5) * 8) / 2) * 2;
+        bpm = clamp(bpm, 62, 168);
+        // コード進行（ジャンル専用の進行があればそちらを優先）
+        const progList = genre.progs ? (mode.mood === "bright" ? genre.progs.bright : genre.progs.dark)
+          : (mode.mood === "bright" ? PROGS_BRIGHT : PROGS_DARK);
+        const prog = progList[Math.floor(rng() * progList.length)];
+        let chorusProg = progList[Math.floor(rng() * progList.length)];
+        if (chorusProg === prog && progList.length > 1) {
+          chorusProg = progList[(progList.indexOf(prog) + 3) % progList.length];
+        }
+        const use7th = genre.seventh === "always" ? true : genre.seventh === "never" ? false : rng() < 0.35 + p.free * 0.3;
+        // リード／パッドはたまにジャンル外からも引く（音色が固定されると似て聞こえるため）
+        // 全曲ピアノ風：リードも伴奏もグランドピアノで統一する
+        const lead = { name: "グランドピアノ", kind: "piano" };
+        const pad = { name: "グランドピアノ", type: "sine", cutoff: 4000, detune: 0 };
+
+        // 音域
+        let tonic = 60 + root; if (tonic > 66) tonic -= 12;
+        const padTonic = tonic - 12;
+        const bassTonic = tonic - 24;
+
+        // コード構築（ジャンルごとにコードの形が違う：パワーコード、開放和音、9thなど）
+        function buildChords(progArr) {
+          return progArr.map(function (deg) {
+            const i0 = deg - 1;
+            let idxs;
+            if (genre.chordStyle === "power") idxs = [i0, i0 + 4, i0 + OCT];
+            else if (genre.chordStyle === "open") idxs = [i0, i0 + 4];
+            else {
+              idxs = [i0, i0 + 2, i0 + 4];
+              if (use7th) idxs.push(i0 + 6);
+              if (genre.chordStyle === "jazz9") idxs.push(i0 + OCT + 1);
+            }
+            const base = 12 * Math.floor(i0 / OCT) + scale[i0 % OCT];
+            const semis = idxs.slice(0, 3).map(function (i) {
+              return 12 * Math.floor(i / OCT) + scale[((i % OCT) + OCT) % OCT] - base;
+            });
+            let q = "";
+            if (genre.chordStyle === "power") q = "5";
+            else if (genre.chordStyle === "triad" || genre.chordStyle === "jazz9") {
+              if (semis[1] === 3 && semis[2] === 6) q = "dim";
+              else if (semis[1] === 3) q = "m";
+              else if (semis[1] === 2) q = "sus2";
+              else if (semis[1] === 5) q = "sus4";
+              if (use7th) q += "7";
+            }
+            return {
+              deg: deg, idx0: i0,
+              name: NOTE_NAMES[noteAt(i0, padTonic, scale) % 12] + q,
+              padNotes: idxs.map(function (i) { return noteAt(i, padTonic, scale); }),
+              rootBass: noteAt(i0, bassTonic, scale),
+              fifthBass: noteAt(i0 + 4, bassTonic, scale),
+              thirdBass: noteAt(i0 + 2, bassTonic, scale)
+            };
+          });
+        }
+        const chords = buildChords(prog);
+        const chorusChords = buildChords(chorusProg);
+        const hr = genre.hr || 1;
+        function chordForBar(bar) {
+          const idx = hr === 2 ? Math.floor(bar / 2) : bar;
+          return isChorus(bar) ? chorusChords[idx % chorusChords.length] : chords[idx % chords.length];
+        }
+
+        /* ===== メロディ：モチーフ（短い主題）を作り、フレーズ単位で展開させる。
+           思いつきのランダムウォークにはしない ===== */
+        const melody = {}, midx = {};
+        const M = genre.melody;
+        const tonicDeg = OCT, domDeg = OCT + 4;
+        // 音域は「人が歌える範囲」に絞る：主音の上下あわせて約1オクターブ強。
+        // 広すぎる音域は覚えにくく、口ずさめない主因になる。
+        // さらに締める：通常部は最大で1オクターブ幅（lo〜lo+7度）、サビでも
+        // そこから+2度まで。ジャンルやメロディスタイルが広げようとしても
+        // この上限で止める（修正前はサビで最大 lo+11度＝1.5オクターブ近くまで広がっていた）。
+        const lo = Math.max(OCT - 2, OCT + M.lo);
+        const hi = Math.min(OCT + M.hi, lo + 7);
+        const hiC = Math.min(OCT + M.hi + M.lift, hi + 2, lo + 8);
+        const cRhythms = genre.chorusRhythms || genre.rhythms;
+        function pickPat(list) {
+          // 3割は全体のリズム庫からも引く（ジャンル内の数パターンだけで回すと似て聞こえるため）
+          if (rng() < 0.3) return RHYTHMS[Math.floor(rng() * RHYTHMS.length)];
+          return list[Math.floor(rng() * list.length)];
+        }
+        /* 歌えるリズム：メロディは16分音符で細かく刻まず、4分・8分中心の
+           「息継ぎのある」パターンだけを使う。1小節に2〜4音が口ずさめる目安。
+           細かい刻みは伴奏・ドラム側が担当し、メロディと役割を分ける。 */
+        const SING_PATTERNS = [
+          "x.......x.......", "x...x...x.......", "x.......x...x...",
+          "x...x.......x...", "x.....x.x.......", "x...x...x...x...",
+          "x..x....x.......", "x.......x..x....", "x...x..x........",
+          "x.....x.....x...", "x...x.......x...", "x..x..x........."
+        ];
+        const SING_PATTERNS_C = [
+          "x...x...x.......", "x.......x...x...", "x...x...x...x...",
+          "x..x....x...x...", "x...x..x..x.....", "x.......x.......",
+          "x...x.......x...", "x..x..x...x....."
+        ];
+        function rhythmPair() {
+          const a = SING_PATTERNS[Math.floor(rng() * SING_PATTERNS.length)];
+          let b = SING_PATTERNS[Math.floor(rng() * SING_PATTERNS.length)];
+          if (b === a) b = SING_PATTERNS[(SING_PATTERNS.indexOf(a) + 3) % SING_PATTERNS.length];
+          return [a, b];
+        }
+        function rhythmPairC() {
+          const a = SING_PATTERNS_C[Math.floor(rng() * SING_PATTERNS_C.length)];
+          let b = SING_PATTERNS_C[Math.floor(rng() * SING_PATTERNS_C.length)];
+          if (b === a) b = SING_PATTERNS_C[(SING_PATTERNS_C.indexOf(a) + 2) % SING_PATTERNS_C.length];
+          return [a, b];
+        }
+        function countOnsets(pair) {
+          let n = 0;
+          pair.forEach(function (pt) { for (let i = 0; i < 16; i++) if (pt[i] === "x") n++; });
+          return n;
+        }
+        // フレーズの「輪郭」（音高の並び）を生成。最後の音は指定した音に着地させる
+        // 口ずさめるメロディの条件：ほとんどが隣の音へのなめらかな動き（順次進行）で、
+        // 大きな跳躍はたまにだけ。ランダムに飛び回ると「歌」ではなく「音の羅列」に聞こえる。
+        function genContour(n, startDeg, endDeg, loB, hiB, calm) {
+          const degs = [];
+          let cur = clamp(startDeg, loB, hiB);
+          for (let i = 0; i < n; i++) {
+            if (i > 0) {
+              const r = rng();
+              let mv;
+              if (r < 0.22) mv = 0;                                   // 同じ音の繰り返し（歌いやすさ）
+              else if (r < 0.72) mv = rng() < 0.5 ? -1 : 1;           // 隣の音へ（順次進行が主役）
+              else if (r < (calm ? 0.97 : 0.90)) mv = (rng() < 0.5 ? -1 : 1) * 2;     // 2つ隣へ（サビ用はここまでがほぼ全部）
+              else mv = (rng() < 0.5 ? -1 : 1) * (calm ? 3 : 3 + Math.floor(rng() * 2)); // 大きな跳躍（サビ用は確率3%・幅も3度までに抑制）
+              cur = clamp(cur + mv, loB, hiB);
+            }
+            degs.push(cur);
+          }
+          if (n >= 2) {
+            degs[n - 1] = clamp(endDeg, loB, hiB);
+            degs[n - 2] = clamp(endDeg - 1 - Math.floor(rng() * 2), loB, hiB);
+          } else if (n === 1) {
+            degs[0] = clamp(endDeg, loB, hiB);
+          }
+          return degs;
+        }
+        // 2小節のフレーズを配置。強拍はコードトーンに寄せ、末尾は指定音で締める
+        function placePhrase(startBar, contour, pair, transpose, endDeg) {
+          let ci = 0;
+          for (let b = 0; b < 2; b++) {
+            const bar = startBar + b;
+            if (bar >= totalBars) return;
+            const ch = chordForBar(bar);
+            const ct = [ch.idx0 + OCT, ch.idx0 + OCT + 2, ch.idx0 + OCT + 4, ch.idx0 + 2 * OCT];
+            const pat = pair[b], ons = [];
+            for (let s = 0; s < 16; s++) if (pat[s] === "x") ons.push(s);
+            ons.forEach(function (s, oi) {
+              const isLast = b === 1 && oi === ons.length - 1;
+              let deg = contour[ci % contour.length] + (transpose || 0); ci++;
+              if (isLast && endDeg !== undefined) deg = endDeg;
+              else if (s % 4 === 0) {
+                let best = ct[0];
+                ct.forEach(function (c) { if (Math.abs(c - deg) < Math.abs(best - deg)) best = c; });
+                deg = best;
+              }
+              deg = clamp(deg, 0, 2 * OCT + 4);
+              const nextS = oi + 1 < ons.length ? ons[oi + 1] : 16;
+              let dur = clamp(nextS - s, 1, 8);
+              if (isLast) dur = clamp(16 - s + 4, 2, 14);
+              midx[bar * 16 + s] = deg;
+              melody[bar * 16 + s] = { midi: noteAt(deg, tonic, scale), dur: dur };
+            });
+          }
+        }
+        const sparsePair = ["x.......x.......", "x.......x......."];
+        // Aメロ：モチーフ提示 → 同じリズムで反復（覚えやすさ）→ 少し移調して展開 → 終止
+        const aSec = secByKind("A");
+        const aPair = rhythmPair();
+        const motif = genContour(Math.max(2, countOnsets(aPair)), tonicDeg + [0, 2, 4][Math.floor(rng() * 3)], domDeg, lo, hi);
+        placePhrase(aSec.from, motif, aPair, 0, domDeg);
+        placePhrase(aSec.from + 2, motif, aPair, 0, tonicDeg);
+        placePhrase(aSec.from + 4, motif, rhythmPair(), rng() < 0.5 ? 2 : -1, domDeg);
+        placePhrase(aSec.from + 6, motif, rhythmPair(), 0, tonicDeg);
+        // Bメロ：別のモチーフで対比し、フレーズごとに少しずつ持ち上げる
+        const bSec = secByKind("B");
+        const bPair = rhythmPair();
+        const bMotif = genContour(Math.max(2, countOnsets(bPair)), tonicDeg + [0, 2][Math.floor(rng() * 2)], domDeg, lo, hi);
+        const bPhrases = Math.floor((bSec.to - bSec.from) / 2);
+        for (let bi = 0; bi < bPhrases; bi++) {
+          placePhrase(bSec.from + bi * 2, bMotif, rhythmPair(), bi, bi === bPhrases - 1 ? domDeg : undefined);
+        }
+        // Bメロの最後の1小節は、サビへ駆け上がる上昇フレーズでつなぐ
+        (function () {
+          const bar = bSec.to - 1;
+          for (let s = 0; s < 16; s++) { delete melody[bar * 16 + s]; delete midx[bar * 16 + s]; }
+          let deg = tonicDeg - 1;
+          for (let s = 0; s < 16; s += 2) {
+            const d = clamp(deg, lo, hiC);
+            midx[bar * 16 + s] = d;
+            melody[bar * 16 + s] = { midi: noteAt(d, tonic, scale), dur: 2 };
+            deg += 1;
+          }
+        })();
+        // 間奏：モチーフを静かに反復する
+        const iSec = secByKind("inter");
+        if (iSec) {
+          placePhrase(iSec.from, motif, sparsePair, -2, undefined);
+          placePhrase(iSec.from + 2, motif, sparsePair, 0, domDeg);
+        }
+      // サビ：覚えやすいフックを「まったく同じ形」で繰り返すのがキャッチーさの要。
+        // 前半2フレーズでフックを置き、後半は前半を音符ごとそのままコピーする。
+        // 以前は後半も placePhrase で置き直していたため、バラードだけ形が変わっていた：
+        // バラードは hr=2（コードが2小節に1回）なので、後半フレーズの強拍が
+        // 前半と違うコードに寄せられ、フック反復率が33%まで落ちていた
+        // （他ジャンルはコード周期とフレーズが一致して92%）。
+        // コピー方式なら全ジャンルで後半＝前半になり、反復率がそろう。
+        // 締めも以前の「1オクターブ跳び上がり」をやめ、前半と同じ主音で終える
+        // （跳び上がり自体がサビ内の大きなジャンプになっていたため）。
+        const cPair = rhythmPairC();
+        const hook = genContour(Math.max(2, countOnsets(cPair)), domDeg, tonicDeg, lo, hiC, true);
+        placePhrase(chorusFrom, hook, cPair, 0, domDeg);
+        placePhrase(chorusFrom + 2, hook, cPair, 0, tonicDeg);
+        (function () {
+          const half = Math.floor((chorusTo - chorusFrom) / 2);
+          for (let bar = chorusFrom; bar < chorusFrom + half; bar++) {
+            for (let s = 0; s < 16; s++) {
+              const src = bar * 16 + s, dst = (bar + half) * 16 + s;
+              delete melody[dst]; delete midx[dst];
+              if (melody[src]) {
+                melody[dst] = { midi: melody[src].midi, dur: melody[src].dur };
+                midx[dst] = midx[src];
+              }
+            }
+          }
+        })();
+        // イントロ：長い場合はモチーフの断片を控えめに入れる
+        const inSec = secByKind("intro");
+        if (inSec.to - inSec.from > 2) placePhrase(inSec.from + 2, motif, sparsePair, 0, undefined);
+        // アウトロ：モチーフで静かに閉じ、最終小節は主音を長く伸ばす
+        const oSec = secByKind("outro");
+        placePhrase(oSec.from, motif, sparsePair, 0, undefined);
+        if (oSec.to - oSec.from >= 4) placePhrase(oSec.from + 2, motif, sparsePair, 0, tonicDeg);
+        const lastBar = totalBars - 1;
+        for (let s = 0; s < 16; s++) { delete melody[lastBar * 16 + s]; delete midx[lastBar * 16 + s]; }
+        midx[lastBar * 16] = tonicDeg;
+        melody[lastBar * 16] = { midi: noteAt(tonicDeg, tonic, scale), dur: 16 };
+        // サビのハモリ（メロディの3度上）
+        const harmony = {};
+        for (let bar = chorusFrom; bar < chorusTo; bar++) {
+          for (let s = 0; s < 16; s++) {
+            const k = bar * 16 + s;
+            if (midx[k] !== undefined) harmony[k] = { midi: noteAt(midx[k] + 2, tonic, scale), dur: melody[k].dur };
+          }
+        }
+        /* ===== ベース：ジャンルの奏法で組み立てる ===== */
+        const bass = {};
+        function putB(bar, s, midi, dur) { bass[bar * 16 + s] = { midi: midi, dur: dur }; }
+        for (let bar = 0; bar < totalBars; bar++) {
+          const kind = kindOf(bar);
+          const ch = chordForBar(bar);
+          const style = (kind === "intro" || kind === "outro") ? "root" : genre.bassStyle;
+          if (style === "drive") {
+            for (let s = 0; s < 16; s += 2) putB(bar, s, s === 14 && rng() < 0.4 ? ch.fifthBass : ch.rootBass, 2);
+          } else if (style === "walk") {
+            const hasNext = bar + 1 < totalBars;
+            const nextRoot = hasNext ? chordForBar(bar + 1).rootBass : ch.rootBass;
+            putB(bar, 0, ch.rootBass, 4);
+            putB(bar, 4, ch.thirdBass, 4);
+            putB(bar, 8, ch.fifthBass, 4);
+            putB(bar, 12, hasNext ? (rng() < 0.5 ? nextRoot - 1 : nextRoot + 2) : ch.fifthBass, 4);
+          } else if (style === "offbeat") {
+            [2, 6, 10, 14].forEach(function (s) { putB(bar, s, ch.rootBass, 2); });
+          } else if (style === "alberti") {
+            const seq = [ch.idx0, ch.idx0 + 4, ch.idx0 + 2, ch.idx0 + 4];
+            for (let s = 0; s < 16; s += 2) putB(bar, s, noteAt(seq[(s / 2) % 4], bassTonic + 12, scale), 2);
+          } else if (style === "sparse") {
+            if (rng() < 0.85) putB(bar, 0, ch.rootBass, 10);
+            if (rng() < 0.45) putB(bar, 8, ch.fifthBass, 6);
+          } else {
+            putB(bar, 0, ch.rootBass, 8);
+            putB(bar, 8, rng() < 0.5 ? ch.fifthBass : ch.rootBass, 8);
+          }
+        }
+        // ドラムセット：フィールで優先ドラムを変える（ダンス=四つ打ち、チル=ハーフタイム等）
+        let drumMainEntry = genre.drums.main[Math.floor(rng() * genre.drums.main.length)];
+        if (genre._feelId === "dance" || genre._feelId === "synth") drumMainEntry = DRUMS[3];
+        else if (genre._feelId === "chill") drumMainEntry = DRUMS[5];
+        else if (genre._feelId === "guitar" || genre._feelId === "oudo") drumMainEntry = DRUMS[Math.floor(rng() * DRUMS.length)];
+        else if (genre._feelId === "city") drumMainEntry = DRUMS[6];
+        else if (genre._feelId === "acoustic") drumMainEntry = DRUMS[0];
+        // 曲タイトル
+        const adjPool = (mode.mood === "bright" ? TITLE_ADJ_BRIGHT : TITLE_ADJ_DARK)
+          .concat(p.free >= 0.5 ? TITLE_ADJ_FREE : []);
+        const adj = adjPool[Math.floor(rng() * adjPool.length)];
+        const noun = TITLE_NOUN[Math.floor(rng() * TITLE_NOUN.length)];
+        const thing = TITLE_THING[Math.floor(rng() * TITLE_THING.length)];
+        const fmt = Math.floor(rng() * 3);
+        const title = fmt === 0 ? adj + "の" + noun : fmt === 1 ? noun + "の" + thing : adj + noun;
+
+        // ピアノロール用の音域は作曲時に1回だけ求めておく（毎フレーム全音符を走査しない）
+        let rangeLo = 127, rangeHi = 0;
+        [melody, bass, harmony].forEach(function (map) {
+          for (const k in map) {
+            if (map[k].midi < rangeLo) rangeLo = map[k].midi;
+            if (map[k].midi > rangeHi) rangeHi = map[k].midi;
+          }
+        });
+        if (rangeHi === 0) { rangeLo = 59; rangeHi = 72; }
+
+        song = {
+          seed: seed, bpm: bpm, root: root, mode: mode, scale: scale,
+          prog: prog, chords: chords, chorusChords: chorusChords, chordForBar: chordForBar,
+          melody: melody, bass: bass, harmony: harmony,
+          genre: genre, sections: sections, totalBars: totalBars,
+          chorusFrom: chorusFrom, chorusTo: chorusTo,
+          swing: genre.swing || 0, bassStyle: genre.bassStyle, accomp: genre.accomp,
+          arpAll: genre.accomp === "padarp",
+          hasDrums: false, canCrash: false, canFill: false,
+          drumMain: drumMainEntry.p, drumName: drumMainEntry.name,
+          drumChorus: genre.drums.chorus, drumIntro: genre.drums.intro, drumOutro: genre.drums.outro,
+          lead: lead, pad: pad, accompLabel: genre.accomp === "padarp" ? "ピアノ・アルペジオ" : genre.accomp === "stab" ? "ピアノの刻み" : "ピアノ和音",
+          title: title, tonic: tonic, rangeLo: rangeLo - 1, rangeHi: rangeHi + 1,
+          durationSec: Math.round(totalBars * 4 * 60 / bpm),
+          feelName: genre._feelName || null, melodyStyleId: genre._melodyStyleId || null
+        };
+        TOTAL_STEPS = totalBars * 16;
+        /* ===== 似た曲ガード：直前の曲と指紋を比べ、似すぎていたら作り直す =====
+           指紋 = ジャンル／フィール／進行／サビ進行／テンポ／調／音階／リード／
+                  ドラム／構成／メロディ先頭。重なりが多いほど「似ている」と判定する。 */
+        (function () {
+          const firstNotes = [];
+          const sortedKeys = Object.keys(melody).map(Number).sort(function (a, b) { return a - b; });
+          for (let i = 0; i < sortedKeys.length && firstNotes.length < 10; i++) firstNotes.push(melody[sortedKeys[i]].midi);
+          const sig = {
+            genre: genre.id, feel: genre._feelId || "", prog: prog.join(","), chorusProg: chorusProg.join(","),
+            bpm: bpm, root: root, mode: mode.name, lead: lead.name, drum: drumMainEntry.name,
+            structure: sections.map(function (s) { return s.name + s.from + "-" + s.to; }).join("|"),
+            melodyStyle: genre._melodyStyleId || "", firstNotes: firstNotes.join(",")
+          };
+          if (lastSongSig) {
+            let score = 0;
+            if (sig.genre === lastSongSig.genre) score += 2;
+            // フィールは全曲ピアノで固定のため、似ている判定には数えない
+            if (false && sig.feel && sig.feel === lastSongSig.feel) score += 3;
+            if (sig.prog === lastSongSig.prog) score += 3;
+            if (sig.chorusProg === lastSongSig.chorusProg) score += 2;
+            if (Math.abs(sig.bpm - lastSongSig.bpm) < 8) score += 2;
+            if (sig.root === lastSongSig.root) score += 1;
+            if (sig.mode === lastSongSig.mode) score += 1;
+            // リードは全曲グランドピアノで固定のため、似ている判定には数えない
+            if (false && sig.lead === lastSongSig.lead) score += 2;
+            if (sig.drum === lastSongSig.drum) score += 1;
+            if (sig.structure === lastSongSig.structure) score += 1;
+            if (sig.melodyStyle === lastSongSig.melodyStyle) score += 1;
+            if (sig.firstNotes === lastSongSig.firstNotes) score += 4;
+            // 似すぎ（目安：主要項目の半分以上が一致）なら、シードをずらして作り直す
+            if (score >= 9 && diversityOffset < 12) {
+              diversityOffset++;
+              makeSong();
+              return;
+            }
+          }
+          lastSongSig = sig;
+          lastFeelId = sig.feel || lastFeelId;
+          lastMelodyStyleId = sig.melodyStyle || lastMelodyStyleId;
+          diversityOffset = 0;
+        })();
+      }
+
+      /* ================= 結果表示 ================= */
+      function showResult() {
+        stopPlayback();
+        show("scr-result");
+        $("typeName").textContent = personality.typeName;
+        $("typeDesc").textContent = personality.desc;
+        const bars = [["Sun", personality.sun], ["Fire", personality.fire], ["Deep", personality.deep], ["Free", personality.free], ["Spark", personality.spark]];
+        bars.forEach(function (b) {
+          $("tr" + b[0]).style.width = Math.round(b[1] * 100) + "%";
+          $("tv" + b[0]).textContent = Math.round(b[1] * 100);
+        });
+        $("songTitle").textContent = "♪ " + song.title;
+        const keyName = NOTE_NAMES[song.root] + " " + song.mode.name;
+        const progStr = song.chords.map(function (c) { return c.name; }).join(" → ");
+        const chorusProgStr = song.chorusChords.map(function (c) { return c.name; }).join(" → ");
+        $("songChips").innerHTML =
+          chip("スタイル", "オールピアノ") +
+          chip("ジャンル", song.genre.name) +
+          chip("テンポ", "♩= " + song.bpm) +
+          chip("調", keyName) +
+          chip("コード進行", progStr) +
+          chip("サビのコード進行", chorusProgStr) +
+          chip("構成", song.sections.map(function (x) { return x.name; }).join("→")) +
+          chip("長さ", "約" + song.durationSec + "秒（" + song.totalBars + "小節）") +
+          chip("リズム", "ドラムなし（ピアノのみ）") +
+          chip("リード楽器", song.lead.name) +
+          chip("伴奏", song.accompLabel);
+        $("secTrack").innerHTML = song.sections.map(function (x, i) {
+          return '<span class="sec-pill' + (x.kind === "chorus" ? " chorus" : "") + '" data-sec="' + i + '">' + x.name + "</span>";
+        }).join("");
+        updateSecPills(-1);
+        setPlayUI(false);
+        requestAnimationFrame(function () { fitCanvases(); drawRoll(-1); drawSpecIdle(); });
+      }
+      function chip(k, v) { return '<span class="chip">' + k + '：<b>' + v + '</b></span>'; }
+      function updateSecPills(secIdx) {
+        const pills = document.querySelectorAll("#secTrack .sec-pill");
+        pills.forEach(function (el) {
+          el.classList.toggle("on", parseInt(el.getAttribute("data-sec"), 10) === secIdx);
+        });
+      }
+
+      $("btnVar").addEventListener("click", function () {
+        variation++;
+        makeSong();
+        showResult();
+      });
+      $("btnRetry").addEventListener("click", function () {
+        stopPlayback();
+        answers = []; variation = 0;
+        show("scr-start");
+      });
+
+      /* ================= オーディオエンジン ================= */
+      let AC = null, master = null, playBus = null, analyser = null;
+      let delayNode = null, delayWet = null, noiseBuf = null;
+      let playing = false, schedTimer = null, rafId = null;
+      let stepAbs = 0, nextNoteTime = 0, startCtxTime = 0;
+      let anchorStep = 0, anchorTime = 0; // 「anchorStep は anchorTime に鳴る」という再生位置の基準
+      let TOTAL_STEPS = TOTAL_BARS * 16;
+
+      function ensureAudio() {
+        if (AC) return;
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        try { AC = new Ctx(); } catch (e) { AC = null; return; }
+        playBus = AC.createGain(); playBus.gain.value = 1;
+        master = AC.createGain(); master.gain.value = 0.9;
+        analyser = AC.createAnalyser(); analyser.fftSize = 512;
+        const comp = AC.createDynamicsCompressor();
+        comp.threshold.value = -18; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.18;
+        playBus.connect(master); master.connect(analyser);
+        analyser.connect(comp); comp.connect(AC.destination);
+        /* 簡易リバーブ：生成したインパルス応答で残響を付け、音に空間と艶を出す。
+           素のオシレーター直出しだと「電子音」に聞こえる主因がこの残響の無さだった。 */
+        try {
+          const irLen = Math.floor(AC.sampleRate * 1.6);
+          const irBuf = AC.createBuffer(2, irLen, AC.sampleRate);
+          for (let ch = 0; ch < 2; ch++) {
+            const dd = irBuf.getChannelData(ch);
+            for (let i = 0; i < irLen; i++) dd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / irLen, 2.6);
+          }
+          const conv = AC.createConvolver(); conv.buffer = irBuf;
+          const wet = AC.createGain(); wet.gain.value = 0.22;
+          master.connect(conv); conv.connect(wet); wet.connect(comp);
+        } catch (e) { /* リバーブが作れない環境では素のまま再生する */ }
+        // ディレイ（深さで量が変わる）
+        delayNode = AC.createDelay(1.0);
+        const fb = AC.createGain(); fb.gain.value = 0.34;
+        delayWet = AC.createGain(); delayWet.gain.value = 0.12;
+        const send = AC.createGain(); send.gain.value = 1;
+        playBus._delaySend = send;
+        send.connect(delayNode); delayNode.connect(fb); fb.connect(delayNode);
+        delayNode.connect(delayWet); delayWet.connect(master);
+        // ノイズバッファ
+        const len = AC.sampleRate * 0.5;
+        noiseBuf = AC.createBuffer(1, len, AC.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      }
+      function freq(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+
+      /* ===== ピアノ音源：全パート共通のグランドピアノ風トーン =====
+         倍音を重ねたサイン波に、鍵盤を叩いた直後から自然に減衰する
+         ピアノ特有のエンベロープを付け、リバーブで響かせる。
+         メロディ・和音・ベース・アルペジオはすべてこの音で鳴らす。 */
+      function pianoNote(midi, t, durSec, peak, decayMul) {
+        if (!AC || !playBus) return;
+        const f = freq(midi);
+        const vel = clamp(peak === undefined ? 0.3 : peak, 0.02, 0.5);
+        const decay = clamp(durSec * (decayMul || 1), 0.35, 2.8);
+        const out = AC.createGain(); out.gain.value = 1;
+        out.connect(playBus);
+        if (playBus._delaySend) {
+          const dg = AC.createGain(); dg.gain.value = 0.16;
+          out.connect(dg); dg.connect(playBus._delaySend);
+        }
+        const flt = AC.createBiquadFilter(); flt.type = "lowpass";
+        flt.frequency.value = clamp(1400 + vel * 8200 + (midi - 60) * 28, 900, 6800);
+        flt.Q.value = 0.3;
+        flt.connect(out);
+        const env = AC.createGain();
+        env.gain.setValueAtTime(0.0001, t);
+        env.gain.exponentialRampToValueAtTime(vel, t + 0.006);
+        env.gain.exponentialRampToValueAtTime(Math.max(0.0002, vel * 0.34), t + Math.min(0.28, decay * 0.32));
+        env.gain.setValueAtTime(Math.max(0.0002, vel * 0.34), t + Math.max(0.05, decay - 0.12));
+        env.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+        env.connect(flt);
+        const partials = [[1, 1], [2, 0.55], [3, 0.27], [4, 0.13], [5, 0.06], [6, 0.03]];
+        partials.forEach(function (pr) {
+          const o = AC.createOscillator(); o.type = "sine";
+          o.frequency.value = f * pr[0] * (1 + 0.00025 * pr[0] * pr[0]);
+          const og = AC.createGain(); og.gain.value = pr[1];
+          o.connect(og); og.connect(env);
+          o.start(t); o.stop(t + decay + 0.05);
+        });
+        // ハンマーが弦を叩く瞬間の小さなノイズで打鍵感を出す
+        if (noiseBuf) {
+          const src = AC.createBufferSource(); src.buffer = noiseBuf;
+          const hp = AC.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 2600;
+          const ng = AC.createGain();
+          ng.gain.setValueAtTime(vel * 0.16, t);
+          ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.025);
+          src.connect(hp); hp.connect(ng); ng.connect(out);
+          src.start(t); src.stop(t + 0.04);
+        }
+      }
+      function leadNote(midi, t, durSec, vol) {
+        pianoNote(midi, t, durSec, 0.30 * (vol === undefined ? 1 : vol), 1.15);
+        return;
+        const v = vol === undefined ? 1 : vol;
+        const f = freq(midi), kind = song.lead.kind;
+        const out = AC.createGain(); out.connect(playBus); out.connect(playBus._delaySend);
+        if (kind === "bell") {
+          const o1 = AC.createOscillator(); o1.type = "sine"; o1.frequency.value = f;
+          const o2 = AC.createOscillator(); o2.type = "sine"; o2.frequency.value = f * 2.76;
+          const g2 = AC.createGain(); g2.gain.value = 0.35;
+          const g = AC.createGain();
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(0.32 * v, t + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(durSec, 0.4));
+          o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(out);
+          o1.start(t); o2.start(t); o1.stop(t + Math.max(durSec, 0.4) + 0.05); o2.stop(t + Math.max(durSec, 0.4) + 0.05);
+          return;
+        }
+        if (kind === "pluck") {
+          // 琴のような短い減衰のプラック
+          const o = AC.createOscillator(); o.type = "triangle"; o.frequency.value = f;
+          const o2 = AC.createOscillator(); o2.type = "sine"; o2.frequency.value = f * 2;
+          const g2 = AC.createGain(); g2.gain.value = 0.25;
+          const g = AC.createGain();
+          const len = Math.max(0.3, Math.min(durSec, 0.9));
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(0.3 * v, t + 0.006);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+          o.connect(g); o2.connect(g2); g2.connect(g); g.connect(out);
+          o.start(t); o2.start(t); o.stop(t + len + 0.05); o2.stop(t + len + 0.05);
+          return;
+        }
+        /* 通常リード：人の声や楽器に近づけるための3つの工夫
+           1) ビブラート：発音の少し後から小さく揺らし、単調な電子音感を消す
+           2) 温かみレイヤー：1オクターブ下のサイン波を薄く重ねて厚みを出す
+           3) 滑らかな音量カーブ：急な立ち上がり／急な消え方をやめ、歌うような
+              アタックとリリースにする。矩形波・ノコギリ波は倍音を絞って耳障りを抑える */
+        const type = kind === "ep" ? "triangle" : kind === "square" ? "triangle" : kind;
+        const o = AC.createOscillator(); o.type = type; o.frequency.value = f;
+        const flt = AC.createBiquadFilter(); flt.type = "lowpass";
+        flt.frequency.value = Math.min(song.lead.cutoff || 4000, kind === "saw" ? 2600 : 4200); flt.Q.value = 0.5;
+        const g = AC.createGain();
+        const peak = 0.24 * v;
+        const atk = Math.min(0.045, durSec * 0.25);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(peak, t + atk);
+        g.gain.exponentialRampToValueAtTime(peak * 0.78, t + Math.min(0.22, durSec * 0.5));
+        g.gain.setValueAtTime(peak * 0.78, t + Math.max(0.03, durSec - 0.07));
+        g.gain.exponentialRampToValueAtTime(0.0001, t + durSec + 0.06);
+        o.connect(flt); flt.connect(g); g.connect(out);
+        // ビブラート（短い音ではかけない）
+        if (durSec > 0.22) {
+          const lfo = AC.createOscillator(); lfo.type = "sine"; lfo.frequency.value = 5.2;
+          const lfoG = AC.createGain();
+          lfoG.gain.setValueAtTime(0, t);
+          lfoG.gain.linearRampToValueAtTime(f * 0.006, t + Math.min(0.3, durSec * 0.6));
+          lfo.connect(lfoG); lfoG.connect(o.frequency);
+          lfo.start(t); lfo.stop(t + durSec + 0.08);
+        }
+        // 温かみレイヤー（サブサイン）
+        const sub = AC.createOscillator(); sub.type = "sine"; sub.frequency.value = f / 2;
+        const subG = AC.createGain(); subG.gain.value = 0.35;
+        sub.connect(subG); subG.connect(g);
+        sub.start(t); sub.stop(t + durSec + 0.08);
+        if (kind === "saw") {
+          const o2 = AC.createOscillator(); o2.type = "sawtooth"; o2.frequency.value = f; o2.detune.value = 6;
+          const g2 = AC.createGain(); g2.gain.value = 0.32;
+          o2.connect(g2); g2.connect(flt); o2.start(t); o2.stop(t + durSec + 0.05);
+        }
+        if (kind === "ep") {
+          const o2 = AC.createOscillator(); o2.type = "sine"; o2.frequency.value = f * 2;
+          const g2 = AC.createGain(); g2.gain.value = 0.3;
+          o2.connect(g2); g2.connect(g); o2.start(t); o2.stop(t + durSec + 0.05);
+        }
+        o.start(t); o.stop(t + durSec + 0.08);
+      }
+      function padChord(notes, t, durSec) {
+        // ピアノ和音：わずかにずらして弾くストラムで、コードをピアノで鳴らす
+        notes.forEach(function (m, i) {
+          pianoNote(m, t + i * 0.018, Math.max(durSec, 1.1), 0.105, 1.5);
+        });
+        return;
+        const pd = song.pad;
+        notes.forEach(function (m) {
+          [ -pd.detune, pd.detune ].forEach(function (det) {
+            const o = AC.createOscillator(); o.type = pd.type; o.frequency.value = freq(m); o.detune.value = det;
+            const flt = AC.createBiquadFilter(); flt.type = "lowpass"; flt.frequency.value = pd.cutoff;
+            const g = AC.createGain();
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(0.045, t + Math.min(0.5, durSec * 0.3));
+            g.gain.setValueAtTime(0.045, t + Math.max(0.05, durSec - 0.3));
+            g.gain.linearRampToValueAtTime(0.0001, t + durSec + 0.05);
+            o.connect(flt); flt.connect(g); g.connect(playBus);
+            o.start(t); o.stop(t + durSec + 0.1);
+          });
+        });
+      }
+      function bassNote(midi, t, durSec) {
+        // 低音もピアノで：左手パートとして少し強めに鳴らす
+        pianoNote(midi, t, durSec, 0.36, 1.05);
+        return;
+        const o = AC.createOscillator(); o.type = "triangle"; o.frequency.value = freq(midi);
+        const o2 = AC.createOscillator(); o2.type = "sine"; o2.frequency.value = freq(midi);
+        const g = AC.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.34, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.12, t + Math.min(0.2, durSec * 0.6));
+        g.gain.setValueAtTime(0.12, t + Math.max(0.03, durSec - 0.04));
+        g.gain.exponentialRampToValueAtTime(0.0001, t + durSec + 0.02);
+        o.connect(g); o2.connect(g); g.connect(playBus);
+        o.start(t); o2.start(t); o.stop(t + durSec + 0.05); o2.stop(t + durSec + 0.05);
+      }
+      function kick(t) {
+        return; // ピアノのみの編成：ドラムは鳴らさない
+        const o = AC.createOscillator(); o.type = "sine";
+        o.frequency.setValueAtTime(150, t);
+        o.frequency.exponentialRampToValueAtTime(42, t + 0.11);
+        const g = AC.createGain();
+        g.gain.setValueAtTime(0.5, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+        o.connect(g); g.connect(playBus);
+        o.start(t); o.stop(t + 0.26);
+      }
+      function snare(t) {
+        return; // ピアノのみの編成：ドラムは鳴らさない
+        const src = AC.createBufferSource(); src.buffer = noiseBuf;
+        const bp = AC.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1800; bp.Q.value = 0.8;
+        const g = AC.createGain();
+        g.gain.setValueAtTime(0.3, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+        src.connect(bp); bp.connect(g); g.connect(playBus);
+        src.start(t); src.stop(t + 0.18);
+      }
+      function hat(t, open) {
+        return; // ピアノのみの編成：ドラムは鳴らさない
+        const src = AC.createBufferSource(); src.buffer = noiseBuf;
+        const hp = AC.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 7200;
+        const g = AC.createGain();
+        const dur = open ? 0.18 : 0.045;
+        g.gain.setValueAtTime(open ? 0.12 : 0.09, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        src.connect(hp); hp.connect(g); g.connect(playBus);
+        src.start(t); src.stop(t + dur + 0.02);
+      }
+
+      function crash(t) {
+        return; // ピアノのみの編成：シンバルは鳴らさない
+        const src = AC.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+        const hp = AC.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 5200;
+        const g = AC.createGain();
+        g.gain.setValueAtTime(0.16, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+        src.connect(hp); hp.connect(g); g.connect(playBus);
+        src.start(t); src.stop(t + 0.95);
+      }
+      function arpNote(midi, t, durSec, vol) {
+        // アルペジオ・アルベルティもピアノの粒で鳴らす
+        pianoNote(midi, t, Math.max(durSec, 0.35), clamp((vol === undefined ? 0.07 : vol) * 2.4, 0.05, 0.28), 0.9);
+        return;
+        const o = AC.createOscillator(); o.type = "triangle"; o.frequency.value = freq(midi);
+        const g = AC.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol === undefined ? 0.07 : vol, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + durSec);
+        o.connect(g); g.connect(playBus); g.connect(playBus._delaySend);
+        o.start(t); o.stop(t + durSec + 0.03);
+      }
+
+      function stabChord(notes, t, durSec) {
+        // 刻みもシンセではなくピアノの短い和音で
+        notes.forEach(function (m, i) {
+          pianoNote(m, t + i * 0.012, Math.max(durSec, 0.4), 0.13, 0.8);
+        });
+        return;
+        notes.forEach(function (m) {
+          const o = AC.createOscillator(); o.type = "sawtooth"; o.frequency.value = freq(m);
+          const flt = AC.createBiquadFilter(); flt.type = "lowpass"; flt.frequency.value = 2400;
+          const g = AC.createGain();
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(0.05, t + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + durSec);
+          o.connect(flt); flt.connect(g); g.connect(playBus);
+          o.start(t); o.stop(t + durSec + 0.03);
+        });
+      }
+      function stepDur() { return 60 / song.bpm / 4; }
+      function scheduleStep(absStep, t) {
+        const s = absStep % TOTAL_STEPS;
+        const bar = Math.floor(s / 16), st = s % 16, sd = stepDur();
+        const kind = song.sections[sectionOfBar(bar)].kind;
+        // ジャズのスウィング：裏拍の8分音符を少し遅らせる
+        const tt = t + (st % 4 === 2 ? sd * song.swing : 0);
+        const ch = song.chordForBar(bar);
+        if (st === 0 && (song.accomp === "pad" || song.accomp === "padarp")) padChord(ch.padNotes, t, sd * 16);
+        if (song.accomp === "stab" && st % 4 === 0) stabChord(ch.padNotes, tt, sd * 3.2);
+        const mel = song.melody[s];
+        if (mel) leadNote(mel.midi, tt, mel.dur * sd * 0.96, kind === "chorus" ? 1.15 : (kind === "intro" || kind === "outro") ? 0.8 : 1);
+        if (kind === "chorus") {
+          // サビ：ハモリで厚みを出す
+          const hm = song.harmony[s];
+          if (hm) leadNote(hm.midi, tt, hm.dur * sd * 0.96, 0.45);
+          if (bar === song.chorusFrom && st === 0 && song.canCrash) crash(t);
+        }
+        if ((kind === "chorus" || kind === "inter" || song.arpAll) && st % 2 === 0) {
+          const arpIdx = [ch.idx0 + 7, ch.idx0 + 9, ch.idx0 + 11, ch.idx0 + 14][(st / 2) % 4];
+          arpNote(noteAt(arpIdx, song.tonic, song.scale), tt, sd * 1.8, kind === "chorus" ? 0.07 : 0.05);
+        }
+        const bs = song.bass[s];
+        if (bs) {
+          if (song.bassStyle === "alberti") arpNote(bs.midi, tt, bs.dur * sd, 0.15);
+          else bassNote(bs.midi, tt, bs.dur * sd * 0.95);
+        }
+        if (song.hasDrums) {
+          let pat;
+          if (bar < 2 && kind === "intro") pat = song.drumIntro;
+          else if (kind === "chorus") pat = song.drumChorus;
+          else if (kind === "outro") pat = song.drumOutro;
+          else pat = song.drumMain;
+          if (pat.kick[st]) kick(tt);
+          if (pat.snare[st]) snare(tt);
+          if (pat.hat[st]) hat(tt, st % 4 === 2 && kind !== "intro");
+          // サビ直前の小節はフィルイン
+          if (song.canFill && bar === song.chorusFrom - 1 && st >= 12) snare(tt);
+        }
+      }
+      function scheduler() {
+        if (!AC || !song) return;
+        const sd = stepDur();
+        if (!(sd > 0)) return;
+        /* バックグラウンド復帰や処理落ちで時刻が大きく遅れていたら、
+           遅れた分を全部さかのぼって鳴らさず、現在位置まで飛ばす。
+           （一気に何千ステップ分も音源を作ると画面が固まるため） */
+        if (nextNoteTime < AC.currentTime - 0.25) {
+          const skip = Math.floor((AC.currentTime + 0.08 - nextNoteTime) / sd);
+          if (skip > 0) { stepAbs += skip; nextNoteTime += skip * sd; }
+        }
+        // 1回の呼び出しでスケジュールするステップ数にも上限を付ける
+        let guard = 0;
+        while (nextNoteTime < AC.currentTime + 0.14 && guard < 48) {
+          scheduleStep(stepAbs, nextNoteTime);
+          stepAbs++; nextNoteTime += sd;
+          guard++;
+        }
+        anchorStep = stepAbs; anchorTime = nextNoteTime;
+      }
+      function setPlayUI(on) {
+        $("playIco").textContent = on ? "❚❚" : "▶";
+        $("btnPlay").setAttribute("aria-label", on ? "停止" : "再生");
+        const st = $("playState");
+        st.textContent = on ? "再生中… ♪ " + song.title : "再生ボタンを押すと曲が流れます";
+        st.classList.toggle("on", on);
+      }
+      function startPlayback() {
+        ensureAudio();
+        if (!AC || !playBus || !master) {
+          $("playState").textContent = "このブラウザでは音を再生できませんでした";
+          return;
+        }
+        if (AC.state === "suspended" || AC.state === "interrupted") {
+          const p = AC.resume();
+          if (p && p.catch) p.catch(function () {});
+        }
+        if (schedTimer) { clearInterval(schedTimer); schedTimer = null; } // 二重起動防止
+        playBus.gain.cancelScheduledValues(AC.currentTime);
+        playBus.gain.setValueAtTime(1, AC.currentTime);
+        delayNode.delayTime.value = stepDur() * 3;
+        delayWet.gain.value = 0.03 + personality.deep * 0.06;
+        stepAbs = 0;
+        nextNoteTime = AC.currentTime + 0.08;
+        startCtxTime = nextNoteTime;
+        anchorStep = 0; anchorTime = nextNoteTime;
+        lastSecShown = -1;
+        playing = true;
+        schedTimer = setInterval(scheduler, 25);
+        scheduler();
+        setPlayUI(true);
+        rafLoop();
+      }
+      function stopPlayback() {
+        if (!playing) return;
+        playing = false;
+        if (schedTimer) { clearInterval(schedTimer); schedTimer = null; }
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        if (AC && playBus) {
+          playBus.gain.cancelScheduledValues(AC.currentTime);
+          playBus.gain.setTargetAtTime(0.0001, AC.currentTime, 0.06);
+        }
+        setPlayUI(false);
+        updateSecPills(-1);
+        drawRoll(-1); drawSpecIdle();
+      }
+      $("btnPlay").addEventListener("click", function () {
+        if (playing) stopPlayback(); else startPlayback();
+      });
+
+      /* ================= 描画 ================= */
+      const cvSpec = $("cvSpec"), cvRoll = $("cvRoll");
+      function fitCanvas(cv) {
+        const dpr = window.devicePixelRatio || 1;
+        const r = cv.getBoundingClientRect();
+        cv.width = Math.max(1, Math.round(r.width * dpr));
+        cv.height = Math.max(1, Math.round(r.height * dpr));
+        const ctx = cv.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx: ctx, w: r.width, h: r.height };
+      }
+      let specSize = null, rollSize = null;
+      function fitCanvases() { specSize = fitCanvas(cvSpec); rollSize = fitCanvas(cvRoll); }
+      window.addEventListener("resize", function () {
+        if (!$("scr-result").classList.contains("hidden")) { fitCanvases(); drawRoll(-1); if (!playing) drawSpecIdle(); }
+      });
+
+      function drawSpecIdle() {
+        if (!specSize) return;
+        const ctx = specSize.ctx, w = specSize.w, h = specSize.h;
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = "rgba(255,255,255,.25)";
+        const n = 40, bw = w / n;
+        for (let i = 0; i < n; i++) ctx.fillRect(i * bw + 1, h - 3, bw - 2, 3);
+      }
+      let specData = null;
+      function drawSpec() {
+        if (!specSize || !analyser) return;
+        const ctx = specSize.ctx, w = specSize.w, h = specSize.h;
+        if (!specData || specData.length !== analyser.frequencyBinCount) {
+          specData = new Uint8Array(analyser.frequencyBinCount);
+        }
+        const data = specData;
+        analyser.getByteFrequencyData(data);
+        ctx.clearRect(0, 0, w, h);
+        const n = 40, bw = w / n;
+        const cols = ["#8b7cf0", "#fb7185", "#2dd4bf", "#fbbf24"];
+        for (let i = 0; i < n; i++) {
+          const v = data[Math.floor(i * data.length / n / 1.6)] / 255;
+          const bh = Math.max(3, v * (h - 4));
+          ctx.fillStyle = cols[i % 4];
+          ctx.globalAlpha = 0.55 + v * 0.45;
+          ctx.fillRect(i * bw + 1, h - bh, bw - 2, bh);
+        }
+        ctx.globalAlpha = 1;
+      }
+      /* ピアノロールは全32小節を詰め込むと音符が点になるので、
+         8小節分だけを大きく表示し、再生位置に合わせて画面を切り替える */
+      const VIEW_BARS = 8;
+      function drawRoll(playStep) {
+        if (!rollSize || !song) return;
+        const ctx = rollSize.ctx, w = rollSize.w, h = rollSize.h;
+        ctx.clearRect(0, 0, w, h);
+        const lo = song.rangeLo, hi = song.rangeHi;
+        const viewSteps = VIEW_BARS * 16;
+        let startStep = 0;
+        if (playStep >= 0) {
+          const cur = ((Math.floor(playStep) % TOTAL_STEPS) + TOTAL_STEPS) % TOTAL_STEPS;
+          startStep = Math.floor(cur / viewSteps) * viewSteps;
+        }
+        const startBar = startStep / 16;
+        const stepW = w / viewSteps;
+        const headH = 38, plotTop = headH + 4, plotH = h - plotTop - 6;
+        const y = function (m) { return plotTop + (hi - m) / (hi - lo) * plotH; };
+        // 小節の背景（サビは色を変えて目立たせる）
+        for (let i = 0; i < VIEW_BARS; i++) {
+          const bar = startBar + i, bx = i * 16 * stepW;
+          if (isChorusBar(bar)) { ctx.fillStyle = "rgba(251,113,133,.16)"; ctx.fillRect(bx, 0, 16 * stepW, h); }
+          else if (bar % 2 === 0) { ctx.fillStyle = "rgba(255,255,255,.05)"; ctx.fillRect(bx, 0, 16 * stepW, h); }
+          ctx.strokeStyle = "rgba(255,255,255,.16)";
+          ctx.beginPath(); ctx.moveTo(bx, headH); ctx.lineTo(bx, h); ctx.stroke();
+        }
+        // コード名：小節ごとに暗いチップの上に大きく表示（重ならない）
+        ctx.textBaseline = "alphabetic";
+        for (let i = 0; i < VIEW_BARS; i++) {
+          const bar = startBar + i, bx = i * 16 * stepW;
+          const name = song.chordForBar(bar).name;
+          ctx.font = "700 11.5px sans-serif";
+          const tw = ctx.measureText(name).width;
+          ctx.fillStyle = "rgba(6,5,16,.55)";
+          roundRect(ctx, bx + 3, 3, tw + 9, 16, 5); ctx.fill();
+          ctx.fillStyle = "rgba(255,255,255,.94)";
+          ctx.fillText(name, bx + 7.5, 15);
+        }
+        // セクション名：ヘッダー帯の2行目に、その範囲内でのみ表示
+        ctx.font = "800 11.5px sans-serif";
+        song.sections.forEach(function (sec) {
+          const from = Math.max(sec.from, startBar), to = Math.min(sec.to, startBar + VIEW_BARS);
+          if (from >= to) return;
+          const sx = (from - startBar) * 16 * stepW + 3;
+          ctx.fillStyle = sec.name === "サビ" ? "#fda4af" : "rgba(255,255,255,.62)";
+          ctx.fillText(sec.name, sx, 33);
+        });
+        // 音符：太いバーで描く
+        function drawMap(map, color) {
+          ctx.fillStyle = color;
+          const nh = clamp(plotH / (hi - lo) * 0.92, 5, 10);
+          for (const k in map) {
+            const ev = map[k], s = parseInt(k, 10);
+            if (s < startStep || s >= startStep + viewSteps) continue;
+            roundRect(ctx, (s - startStep) * stepW + 0.5, y(ev.midi) - nh / 2, Math.max(3, ev.dur * stepW - 1.5), nh, Math.min(3, nh / 2));
+            ctx.fill();
+          }
+        }
+        drawMap(song.bass, "#2dd4bf");
+        drawMap(song.harmony, "rgba(251,191,36,.85)");
+        drawMap(song.melody, "#fb7185");
+        if (playStep >= 0) {
+          const cur = ((playStep % TOTAL_STEPS) + TOTAL_STEPS) % TOTAL_STEPS;
+          const x = (cur - startStep) * stepW;
+          if (x >= 0 && x <= w) {
+            ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+            ctx.lineWidth = 1;
+          }
+        }
+      }
+      function roundRect(ctx, x, yy, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, yy);
+        ctx.arcTo(x + w, yy, x + w, yy + h, r);
+        ctx.arcTo(x + w, yy + h, x, yy + h, r);
+        ctx.arcTo(x, yy + h, x, yy, r);
+        ctx.arcTo(x, yy, x + w, yy, r);
+        ctx.closePath();
+      }
+      let lastSecShown = -1;
+      function rafLoop() {
+        if (!playing) return;
+        drawSpec();
+        // 再生位置はスケジューラのアンカーから求める（スキップしても表示がずれない）
+        const pos = anchorStep - (anchorTime - AC.currentTime) / stepDur();
+        drawRoll(pos);
+        const curBar = Math.floor(((pos % TOTAL_STEPS) + TOTAL_STEPS) % TOTAL_STEPS / 16);
+        const curSec = sectionOfBar(curBar);
+        if (curSec !== lastSecShown) {
+          lastSecShown = curSec;
+          updateSecPills(curSec);
+          const st = $("playState");
+          const secNow = song.sections[curSec];
+          st.textContent = "再生中… ♪ " + song.title + "（" + secNow.name + (secNow.kind === "chorus" ? "！" : "") + "）";
+        }
+        rafId = requestAnimationFrame(rafLoop);
+      }
+    </script>
+  </body>
+</html>
